@@ -1,0 +1,2 @@
+# Example SNMP trap daemon configuration placeholder.
+# Add authorized trap sources and Zabbix trap forwarding settings here.

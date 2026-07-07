@@ -1,0 +1,14 @@
+agent_id: cloud-frankfurt-01
+agent_location: Frankfurt
+api_url: https://monitoring.example.com/api/v1
+api_token: change_me
+interval_seconds: 60
+queue_dir: /var/lib/netpulse-agent/queue
+
+mtr:
+  binary: /usr/bin/mtr
+  report_cycles: 20
+  timeout_seconds: 30
+  default_protocol: icmp
+
+targets: []

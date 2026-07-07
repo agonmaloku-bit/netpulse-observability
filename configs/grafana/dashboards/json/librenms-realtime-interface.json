@@ -1,0 +1,446 @@
+{
+  "uid": "librenms-realtime-interface",
+  "title": "LibreNMS - Real-Time Interface",
+  "tags": ["librenms", "network", "realtime", "comprehensive"],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "30s",
+  "time": { "from": "now-5m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+        "query": "SELECT DISTINCT d.sysName AS __text, d.device_id AS __value FROM devices d WHERE d.disabled=0 ORDER BY d.sysName",
+        "multi": false,
+        "includeAll": false,
+        "current": {},
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "interface",
+        "label": "Interface",
+        "type": "query",
+        "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+        "query": "SELECT DISTINCT p.ifName AS __text, p.port_id AS __value FROM ports p WHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 ORDER BY p.ifName",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 100,
+      "title": "Host Summary",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "id": 1,
+      "title": "Device Status",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{ "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT d.status AS 'Device Status' FROM devices d WHERE d.device_id IN ($host)",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" }
+    },
+    {
+      "id": 2,
+      "title": "Ports Up",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS 'Ports Up' FROM ports p WHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 AND p.ifOperStatus='up'",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" }
+    },
+    {
+      "id": 3,
+      "title": "Ports Down",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS 'Ports Down' FROM ports p WHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 AND p.ifAdminStatus='up' AND p.ifOperStatus='down'",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" }
+    },
+    {
+      "id": 4,
+      "title": "Total Throughput In",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT ROUND(SUM(p.ifInOctets_rate * 8), 0) AS 'Total In' FROM ports p WHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 AND p.port_id IN ($interface)",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 5,
+      "title": "Total Throughput Out",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT ROUND(SUM(p.ifOutOctets_rate * 8), 0) AS 'Total Out' FROM ports p WHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 AND p.port_id IN ($interface)",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 6,
+      "title": "Error Interfaces",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "red", "value": 5 }] } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS 'With Errors' FROM ports p WHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 AND p.port_id IN ($interface) AND (p.ifInErrors_rate > 0 OR p.ifOutErrors_rate > 0)",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" }
+    },
+    {
+      "id": 101,
+      "title": "Interface Traffic & Status",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "collapsed": false
+    },
+    {
+      "id": 10,
+      "title": "All Interfaces - Comprehensive View",
+      "description": "Complete real-time interface data including traffic, errors, packets, status, speed, and MTU",
+      "type": "table",
+      "gridPos": { "h": 16, "w": 24, "x": 0, "y": 6 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false, "filterable": true }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Interface" }, "properties": [{ "id": "custom.width", "value": 130 }] },
+          {
+            "matcher": { "id": "byName", "options": "Oper" },
+            "properties": [
+              { "id": "custom.width", "value": 65 },
+              { "id": "mappings", "value": [{ "type": "value", "options": { "up": { "text": "UP", "color": "green" }, "down": { "text": "DOWN", "color": "red" }, "testing": { "text": "TEST", "color": "yellow" } } }] },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Admin" },
+            "properties": [
+              { "id": "custom.width", "value": 65 },
+              { "id": "mappings", "value": [{ "type": "value", "options": { "up": { "text": "UP", "color": "green" }, "down": { "text": "DOWN", "color": "orange" } } }] },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Speed" },
+            "properties": [{ "id": "unit", "value": "bps" }, { "id": "custom.width", "value": 90 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "In Traffic" },
+            "properties": [
+              { "id": "unit", "value": "bps" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 500000000 }, { "color": "red", "value": 900000000 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Out Traffic" },
+            "properties": [
+              { "id": "unit", "value": "bps" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }, { "color": "yellow", "value": 500000000 }, { "color": "red", "value": 900000000 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "In Util %" },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              { "id": "custom.cellOptions", "value": { "type": "gauge" } },
+              { "id": "min", "value": 0 }, { "id": "max", "value": 100 },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 60 }, { "color": "red", "value": 85 }] } },
+              { "id": "custom.width", "value": 130 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Out Util %" },
+            "properties": [
+              { "id": "unit", "value": "percent" },
+              { "id": "custom.cellOptions", "value": { "type": "gauge" } },
+              { "id": "min", "value": 0 }, { "id": "max", "value": 100 },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 60 }, { "color": "red", "value": 85 }] } },
+              { "id": "custom.width", "value": 130 }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "In Ucast pps" },
+            "properties": [{ "id": "unit", "value": "pps" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Out Ucast pps" },
+            "properties": [{ "id": "unit", "value": "pps" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "In Err/s" },
+            "properties": [
+              { "id": "unit", "value": "pps" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 0.1 }, { "color": "red", "value": 1 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Out Err/s" },
+            "properties": [
+              { "id": "unit", "value": "pps" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 0.1 }, { "color": "red", "value": 1 }] } }
+            ]
+          },
+          { "matcher": { "id": "byName", "options": "MTU" }, "properties": [{ "id": "custom.width", "value": 60 }] },
+          { "matcher": { "id": "byName", "options": "Duplex" }, "properties": [{ "id": "custom.width", "value": 70 }] },
+          { "matcher": { "id": "byName", "options": "Type" }, "properties": [{ "id": "custom.width", "value": 120 }] },
+          { "matcher": { "id": "byName", "options": "VLAN" }, "properties": [{ "id": "custom.width", "value": 60 }] },
+          { "matcher": { "id": "byName", "options": "MAC" }, "properties": [{ "id": "custom.width", "value": 140 }] }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  p.ifName AS 'Interface',\n  p.ifAlias AS 'Description',\n  p.ifOperStatus AS 'Oper',\n  p.ifAdminStatus AS 'Admin',\n  ROUND(p.ifSpeed) AS 'Speed',\n  ROUND(p.ifInOctets_rate * 8, 0) AS 'In Traffic',\n  ROUND(p.ifOutOctets_rate * 8, 0) AS 'Out Traffic',\n  CASE WHEN p.ifSpeed > 0 THEN ROUND(p.ifInOctets_rate * 8 / p.ifSpeed * 100, 1) ELSE 0 END AS 'In Util %',\n  CASE WHEN p.ifSpeed > 0 THEN ROUND(p.ifOutOctets_rate * 8 / p.ifSpeed * 100, 1) ELSE 0 END AS 'Out Util %',\n  ROUND(p.ifInUcastPkts_rate, 0) AS 'In Ucast pps',\n  ROUND(p.ifOutUcastPkts_rate, 0) AS 'Out Ucast pps',\n  ROUND(p.ifInErrors_rate, 4) AS 'In Err/s',\n  ROUND(p.ifOutErrors_rate, 4) AS 'Out Err/s',\n  p.ifMtu AS 'MTU',\n  p.ifDuplex AS 'Duplex',\n  p.ifType AS 'Type',\n  p.ifVlan AS 'VLAN',\n  p.ifPhysAddress AS 'MAC',\n  FROM_UNIXTIME(p.poll_time) AS 'Last Poll'\nFROM ports p\nWHERE p.device_id IN ($host)\n  AND p.deleted = 0\n  AND p.disabled = 0\n  AND p.port_id IN ($interface)\nORDER BY p.ifName",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": true, "countRows": true, "reducer": ["count"] },
+        "sortBy": [{ "displayName": "Interface", "desc": false }]
+      }
+    },
+    {
+      "id": 102,
+      "title": "Traffic Visualization",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 22 },
+      "collapsed": false
+    },
+    {
+      "id": 11,
+      "title": "Per-Interface Inbound Traffic",
+      "type": "bargauge",
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 23 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 500000000 }, { "color": "red", "value": 900000000 }] }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  CONCAT(p.ifName, ' (', COALESCE(p.ifAlias,''), ')') AS 'Interface',\n  ROUND(p.ifInOctets_rate * 8, 0) AS 'Inbound'\nFROM ports p\nWHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 AND p.ifOperStatus='up'\n  AND p.ifInOctets_rate IS NOT NULL AND p.ifInOctets_rate > 0\n  AND p.port_id IN ($interface)\nORDER BY p.ifInOctets_rate DESC\nLIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^Inbound$/" },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "auto"
+      },
+      "transformations": [{ "id": "convertFieldType", "options": { "conversions": [{ "targetField": "Interface", "destinationType": "string" }] } }]
+    },
+    {
+      "id": 12,
+      "title": "Per-Interface Outbound Traffic",
+      "type": "bargauge",
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 23 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }, { "color": "yellow", "value": 500000000 }, { "color": "red", "value": 900000000 }] }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  CONCAT(p.ifName, ' (', COALESCE(p.ifAlias,''), ')') AS 'Interface',\n  ROUND(p.ifOutOctets_rate * 8, 0) AS 'Outbound'\nFROM ports p\nWHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 AND p.ifOperStatus='up'\n  AND p.ifOutOctets_rate IS NOT NULL AND p.ifOutOctets_rate > 0\n  AND p.port_id IN ($interface)\nORDER BY p.ifOutOctets_rate DESC\nLIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^Outbound$/" },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "auto"
+      },
+      "transformations": [{ "id": "convertFieldType", "options": { "conversions": [{ "targetField": "Interface", "destinationType": "string" }] } }]
+    },
+    {
+      "id": 103,
+      "title": "Interface Utilization",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 33 },
+      "collapsed": false
+    },
+    {
+      "id": 13,
+      "title": "Utilization Gauges",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 34 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 60 }, { "color": "orange", "value": 80 }, { "color": "red", "value": 90 }] }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  p.ifName AS 'metric',\n  CASE WHEN p.ifSpeed > 0 THEN ROUND(GREATEST(p.ifInOctets_rate, p.ifOutOctets_rate) * 8 / p.ifSpeed * 100, 1) ELSE 0 END AS 'Utilization'\nFROM ports p\nWHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 AND p.ifOperStatus='up' AND p.ifSpeed > 0\n  AND p.port_id IN ($interface)\nORDER BY GREATEST(p.ifInOctets_rate, p.ifOutOctets_rate) / p.ifSpeed DESC\nLIMIT 16",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "orientation": "auto"
+      },
+      "transformations": [{ "id": "rowsToFields", "options": { "mappings": [{ "fieldName": "metric", "handlerKey": "field.name" }, { "fieldName": "Utilization", "handlerKey": "field.value" }] } }]
+    },
+    {
+      "id": 104,
+      "title": "Errors & Discards",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 42 },
+      "collapsed": false
+    },
+    {
+      "id": 14,
+      "title": "Errors & Discards Summary",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 43 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Interface" }, "properties": [{ "id": "custom.width", "value": 130 }] },
+          {
+            "matcher": { "id": "byRegexp", "options": "/.*\\/s$/" },
+            "properties": [
+              { "id": "unit", "value": "pps" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 0.1 }, { "color": "red", "value": 1 }] } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  p.ifName AS 'Interface',\n  p.ifAlias AS 'Description',\n  ROUND(p.ifInErrors_rate, 4) AS 'In Err/s',\n  ROUND(p.ifOutErrors_rate, 4) AS 'Out Err/s',\n  ROUND(ps.ifInDiscards_rate, 4) AS 'In Disc/s',\n  ROUND(ps.ifOutDiscards_rate, 4) AS 'Out Disc/s',\n  ROUND(ps.ifInBroadcastPkts_rate, 2) AS 'In Bcast/s',\n  ROUND(ps.ifOutBroadcastPkts_rate, 2) AS 'Out Bcast/s',\n  ROUND(ps.ifInMulticastPkts_rate, 2) AS 'In Mcast/s',\n  ROUND(ps.ifOutMulticastPkts_rate, 2) AS 'Out Mcast/s'\nFROM ports p\nLEFT JOIN ports_statistics ps ON ps.port_id = p.port_id\nWHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0\n  AND p.port_id IN ($interface)\nORDER BY (COALESCE(p.ifInErrors_rate,0) + COALESCE(p.ifOutErrors_rate,0) + COALESCE(ps.ifInDiscards_rate,0) + COALESCE(ps.ifOutDiscards_rate,0)) DESC",
+          "refId": "A"
+        }
+      ],
+      "options": { "showHeader": true, "cellHeight": "sm", "footer": { "show": false } }
+    }
+  ],
+  "schemaVersion": 40,
+  "version": 1
+}

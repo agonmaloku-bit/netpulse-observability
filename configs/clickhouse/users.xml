@@ -1,0 +1,20 @@
+<clickhouse>
+  <users>
+    <netpulse_insert_user>
+      <password remove="1" />
+      <networks>
+        <ip>::/0</ip>
+      </networks>
+      <profile>default</profile>
+      <quota>default</quota>
+    </netpulse_insert_user>
+    <netpulse_grafana_user>
+      <password remove="1" />
+      <networks>
+        <ip>::/0</ip>
+      </networks>
+      <profile>readonly</profile>
+      <quota>default</quota>
+    </netpulse_grafana_user>
+  </users>
+</clickhouse>

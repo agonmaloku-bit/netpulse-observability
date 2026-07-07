@@ -1,0 +1,157 @@
+{
+  "uid": "netpulse-cpu",
+  "title": "CPU Utilization",
+  "tags": ["netpulse", "cpu", "health"],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "30s",
+  "time": { "from": "now-3h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "definition": "SELECT DISTINCT h.host FROM hosts h JOIN items i ON i.hostid = h.hostid WHERE h.status=0 AND h.flags=0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND i.key_ LIKE 'system.cpu.util%' AND i.status=0 ORDER BY h.host",
+        "query": "SELECT DISTINCT h.host FROM hosts h JOIN items i ON i.hostid = h.hostid WHERE h.status=0 AND h.flags=0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND i.key_ LIKE 'system.cpu.util%' AND i.status=0 ORDER BY h.host",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "CPU Utilization - Real-time",
+      "description": "Per-poll CPU values from Zabbix history table. Use for time ranges under 6h.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "color": { "mode": "palette-classic" },
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 70 },
+            { "color": "red", "value": 90 }
+          ]},
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 15, "lineWidth": 2, "showPoints": "never", "gradientMode": "opacity", "spanNulls": true }
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(hist.clock) AS \"time\", h.host || ' ' || i.name AS metric, hist.value AS value FROM history hist JOIN items i ON i.itemid = hist.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'system.cpu.util%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND hist.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND hist.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) ORDER BY hist.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 2,
+      "title": "CPU Utilization - Hourly Trends",
+      "description": "Hourly averaged CPU from Zabbix trends table. Use for time ranges over 6h.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "color": { "mode": "palette-classic" },
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 70 },
+            { "color": "red", "value": 90 }
+          ]},
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 15, "lineWidth": 2, "showPoints": "never", "gradientMode": "opacity", "spanNulls": true }
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(t.clock) AS \"time\", h.host || ' ' || i.name AS metric, t.value_avg AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'system.cpu.util%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) ORDER BY t.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 3,
+      "title": "CPU - Current Gauges",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 20 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 70 },
+            { "color": "orange", "value": 85 },
+            { "color": "red", "value": 95 }
+          ]}
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "showThresholdLabels": false, "showThresholdMarkers": true },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(hist.clock) AS \"time\", h.host || ' ' || i.name AS metric, hist.value AS value FROM history hist JOIN items i ON i.itemid = hist.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'system.cpu.util%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND hist.clock >= extract(epoch from now() - interval '10 minutes')::int AND h.host IN ($host) ORDER BY hist.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 4,
+      "title": "CPU Peak (Max) - Hourly",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "color": { "mode": "palette-classic" },
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 70 },
+            { "color": "red", "value": 90 }
+          ]},
+          "custom": { "drawStyle": "bars", "fillOpacity": 40, "lineWidth": 1, "showPoints": "never" }
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(t.clock) AS \"time\", h.host || ' ' || i.name AS metric, t.value_max AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'system.cpu.util%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) ORDER BY t.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 5,
+      "title": "CPU Envelope (Min / Avg / Max)",
+      "description": "Aggregate min/avg/max across all selected hosts.",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 28 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": true }
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT to_timestamp(t.clock) AS \"time\", 'Min' AS metric, min(t.value_min) AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'system.cpu.util%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) GROUP BY t.clock ORDER BY t.clock",
+          "format": "time_series", "refId": "A"
+        },
+        {
+          "rawSql": "SELECT to_timestamp(t.clock) AS \"time\", 'Avg' AS metric, avg(t.value_avg) AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'system.cpu.util%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) GROUP BY t.clock ORDER BY t.clock",
+          "format": "time_series", "refId": "B"
+        },
+        {
+          "rawSql": "SELECT to_timestamp(t.clock) AS \"time\", 'Max' AS metric, max(t.value_max) AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'system.cpu.util%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) GROUP BY t.clock ORDER BY t.clock",
+          "format": "time_series", "refId": "C"
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 39
+}

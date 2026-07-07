@@ -1,0 +1,958 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "title": "MTR Overview",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1
+    },
+    {
+      "title": "Destination Status",
+      "type": "table",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "id": 2,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Loss %"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "gauge"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1
+                    },
+                    {
+                      "color": "orange",
+                      "value": 5
+                    },
+                    {
+                      "color": "red",
+                      "value": 20
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg RTT (ms)"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "gauge"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 200
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 50
+                    },
+                    {
+                      "color": "orange",
+                      "value": 100
+                    },
+                    {
+                      "color": "red",
+                      "value": 200
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ok": {
+                        "text": "OK",
+                        "color": "green"
+                      },
+                      "unreachable": {
+                        "text": "DOWN",
+                        "color": "red"
+                      },
+                      "failed": {
+                        "text": "FAIL",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  target AS Target,\n  target_name AS Description,\n  final_loss_pct AS `Loss %`,\n  final_avg_rtt_ms AS `Avg RTT (ms)`,\n  final_min_rtt_ms AS `Min RTT`,\n  final_max_rtt_ms AS `Max RTT`,\n  hop_count AS Hops,\n  status AS Status,\n  ts AS `Last Check`\nFROM mtr_runs\nWHERE ts >= now() - INTERVAL 1 HOUR\n  AND agent_id = '${agent_id}'\nORDER BY ts DESC\nLIMIT 1 BY target",
+          "format": 1,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Average Latency by Destination",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "id": 3,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "showPoints": "auto"
+          }
+        }
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "table",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  toStartOfInterval(ts, INTERVAL 5 MINUTE) AS time,\n  target,\n  avg(final_avg_rtt_ms) AS avg_rtt\nFROM mtr_runs\nWHERE ts >= $__fromTime AND ts <= $__toTime\n  AND agent_id = '${agent_id}'\nGROUP BY time, target\nORDER BY time",
+          "format": 0,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packet Loss by Destination",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "id": 4,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "pointSize": 5,
+            "showPoints": "auto"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        }
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "table",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  toStartOfInterval(ts, INTERVAL 5 MINUTE) AS time,\n  target,\n  avg(final_loss_pct) AS loss_pct\nFROM mtr_runs\nWHERE ts >= $__fromTime AND ts <= $__toTime\n  AND agent_id = '${agent_id}'\nGROUP BY time, target\nORDER BY time",
+          "format": 0,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Min / Max / Avg RTT",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 19
+      },
+      "id": 5,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 5,
+            "pointSize": 3
+          }
+        }
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "table",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  toStartOfInterval(ts, INTERVAL 5 MINUTE) AS time,\n  concat(target, ' min') AS target,\n  avg(final_min_rtt_ms) AS rtt\nFROM mtr_runs\nWHERE ts >= $__fromTime AND ts <= $__toTime\n  AND agent_id = '${agent_id}'\n  AND target = '${target}'\nGROUP BY time, target\nORDER BY time",
+          "format": 0,
+          "refId": "min",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        },
+        {
+          "rawSql": "SELECT\n  toStartOfInterval(ts, INTERVAL 5 MINUTE) AS time,\n  concat(target, ' avg') AS target,\n  avg(final_avg_rtt_ms) AS rtt\nFROM mtr_runs\nWHERE ts >= $__fromTime AND ts <= $__toTime\n  AND agent_id = '${agent_id}'\n  AND target = '${target}'\nGROUP BY time, target\nORDER BY time",
+          "format": 0,
+          "refId": "avg",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        },
+        {
+          "rawSql": "SELECT\n  toStartOfInterval(ts, INTERVAL 5 MINUTE) AS time,\n  concat(target, ' max') AS target,\n  avg(final_max_rtt_ms) AS rtt\nFROM mtr_runs\nWHERE ts >= $__fromTime AND ts <= $__toTime\n  AND agent_id = '${agent_id}'\n  AND target = '${target}'\nGROUP BY time, target\nORDER BY time",
+          "format": 0,
+          "refId": "max",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Jitter (Std Dev)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "id": 6,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        }
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "table",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  toStartOfInterval(ts, INTERVAL 5 MINUTE) AS time,\n  target,\n  avg(final_stdev_ms) AS stdev\nFROM mtr_runs\nWHERE ts >= $__fromTime AND ts <= $__toTime\n  AND agent_id = '${agent_id}'\nGROUP BY time, target\nORDER BY time",
+          "format": 0,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Hop-by-Hop Analysis",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "id": 7
+    },
+    {
+      "title": "Hop Latency (Selected Target)",
+      "type": "table",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "id": 8,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Loss %"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "gauge"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 10
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg RTT"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "basic",
+                  "type": "gauge"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 200
+              },
+              {
+                "id": "unit",
+                "value": "ms"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 30
+                    },
+                    {
+                      "color": "red",
+                      "value": 100
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  hop_index AS `Hop #`,\n  hop_ip AS `Hop IP`,\n  avg(loss_pct) AS `Loss %`,\n  avg(avg_rtt_ms) AS `Avg RTT`,\n  avg(best_rtt_ms) AS `Best RTT`,\n  avg(worst_rtt_ms) AS `Worst RTT`,\n  avg(stdev_ms) AS `Jitter`,\n  avg(sent) AS `Packets`\nFROM mtr_hops\nWHERE ts >= $__fromTime AND ts <= $__toTime\n  AND agent_id = '${agent_id}'\n  AND target = '${target}'\nGROUP BY hop_index, hop_ip\nORDER BY hop_index",
+          "format": 1,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Per-Hop Latency Over Time (Selected Target)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "id": 9,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 5,
+            "pointSize": 3
+          }
+        }
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "table",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  toStartOfInterval(ts, INTERVAL 5 MINUTE) AS time,\n  concat('Hop ', toString(hop_index), ' (', hop_ip, ')') AS hop,\n  avg(avg_rtt_ms) AS rtt\nFROM mtr_hops\nWHERE ts >= $__fromTime AND ts <= $__toTime\n  AND agent_id = '${agent_id}'\n  AND target = '${target}'\nGROUP BY time, hop_index, hop_ip\nORDER BY time, hop_index",
+          "format": 0,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Per-Hop Packet Loss Over Time (Selected Target)",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 50
+      },
+      "id": 10,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "table",
+          "calcs": [
+            "mean",
+            "max"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  toStartOfInterval(ts, INTERVAL 5 MINUTE) AS time,\n  concat('Hop ', toString(hop_index), ' (', hop_ip, ')') AS hop,\n  avg(loss_pct) AS loss\nFROM mtr_hops\nWHERE ts >= $__fromTime AND ts <= $__toTime\n  AND agent_id = '${agent_id}'\n  AND target = '${target}'\nGROUP BY time, hop_index, hop_ip\nORDER BY time, hop_index",
+          "format": 0,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Stats",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 60
+      },
+      "id": 11
+    },
+    {
+      "title": "Total MTR Runs",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 61
+      },
+      "id": 12,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT count() AS total FROM mtr_runs WHERE ts >= $__fromTime AND ts <= $__toTime AND agent_id = '${agent_id}'",
+          "format": 1,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Avg Packet Loss",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 61
+      },
+      "id": 13,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT avg(final_loss_pct) AS avg_loss FROM mtr_runs WHERE ts >= $__fromTime AND ts <= $__toTime AND agent_id = '${agent_id}'",
+          "format": 1,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Avg Latency",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 61
+      },
+      "id": 14,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT avg(final_avg_rtt_ms) AS avg_rtt FROM mtr_runs WHERE ts >= $__fromTime AND ts <= $__toTime AND agent_id = '${agent_id}'",
+          "format": 1,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Monitored Targets",
+      "type": "stat",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 61
+      },
+      "id": 15,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT uniq(target) AS targets FROM mtr_runs WHERE ts >= $__fromTime AND ts <= $__toTime AND agent_id = '${agent_id}'",
+          "format": 1,
+          "refId": "A",
+          "queryType": "sql",
+          "editorType": "sql",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "PDEE91DDB90597936"
+          }
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": [
+    "mtr",
+    "network-quality",
+    "latency"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "PDEE91DDB90597936"
+        },
+        "definition": "SELECT DISTINCT agent_id FROM mtr_runs WHERE ts >= now() - INTERVAL 7 DAY ORDER BY agent_id",
+        "name": "agent_id",
+        "label": "Agent",
+        "query": {
+          "rawSql": "SELECT DISTINCT agent_id FROM mtr_runs WHERE ts >= now() - INTERVAL 7 DAY ORDER BY agent_id",
+          "queryType": "sql"
+        },
+        "type": "query",
+        "refresh": 2,
+        "includeAll": false,
+        "multi": false,
+        "sort": 1
+      },
+      {
+        "current": {},
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "PDEE91DDB90597936"
+        },
+        "definition": "SELECT DISTINCT target FROM mtr_runs WHERE ts >= now() - INTERVAL 7 DAY AND agent_id = '${agent_id}' ORDER BY target",
+        "name": "target",
+        "label": "Target",
+        "query": {
+          "rawSql": "SELECT DISTINCT target FROM mtr_runs WHERE ts >= now() - INTERVAL 7 DAY AND agent_id = '${agent_id}' ORDER BY target",
+          "queryType": "sql"
+        },
+        "type": "query",
+        "refresh": 2,
+        "includeAll": false,
+        "multi": false,
+        "sort": 1
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "MTR Network Quality",
+  "uid": "mtr-network-quality"
+}

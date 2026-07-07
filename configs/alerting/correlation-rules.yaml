@@ -1,0 +1,24 @@
+rules:
+  - name: suppress_interfaces_when_device_down
+    parent_event: device_down
+    suppress_child_events:
+      - interface_down
+      - interface_errors
+      - interface_no_data
+    match:
+      same_host: true
+
+  - name: suppress_onts_when_olt_down
+    parent_event: olt_down
+    suppress_child_events:
+      - ont_offline
+      - ont_weak_signal
+      - pon_degraded
+    match:
+      same_olt: true
+
+  - name: ignore_intermediate_mtr_loss_without_final_loss
+    parent_event: mtr_intermediate_hop_loss
+    action: suppress
+    condition:
+      final_loss_pct_lt: 1

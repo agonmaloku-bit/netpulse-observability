@@ -1,0 +1,651 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    { "title": "GPON Overview", "url": "/d/gpon-overview", "type": "link", "icon": "dashboard" },
+    { "title": "ONU Signal List", "url": "/d/gpon-onu-list", "type": "link", "icon": "dashboard" },
+    { "title": "ONU Detail", "url": "/d/gpon-onu-detail", "type": "link", "icon": "dashboard" }
+  ],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 200,
+      "title": "OLT Optical Summary (LibreNMS Sensors)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "green", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "id": 1,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Total Optical Sensors",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS total\nFROM sensors s\nWHERE s.sensor_class = 'dbm'",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "blue", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "id": 2,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "OLT TX Sensors",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS cnt\nFROM sensors s\nWHERE s.sensor_class = 'dbm'\n  AND (s.sensor_descr LIKE '%TX%' OR s.sensor_descr LIKE '%Tx%')",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "purple", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "id": 3,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "RX Sensors (Cisco)",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS cnt\nFROM sensors s\nWHERE s.sensor_class = 'dbm'\n  AND (s.sensor_descr LIKE '%RX%' OR s.sensor_descr LIKE '%Rx%')",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "unit": "dBm",
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 3 },
+            { "color": "red", "value": 8 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "id": 4,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Avg OLT SFP TX Power",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT ROUND(AVG(s.sensor_current), 2) AS avg_tx\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_class = 'dbm'\n  AND s.sensor_descr LIKE 'SFP GPON%TX'",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "unit": "dBm",
+          "thresholds": { "steps": [
+            { "color": "red", "value": null },
+            { "color": "orange", "value": -20 },
+            { "color": "yellow", "value": -10 },
+            { "color": "green", "value": -5 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "id": 5,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Worst Cisco RX Signal",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT MIN(s.sensor_current) AS worst_rx\nFROM sensors s\nWHERE s.sensor_class = 'dbm'\n  AND (s.sensor_descr LIKE '%Rx Power%' OR s.sensor_descr LIKE '%RX Power%')",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 1 },
+            { "color": "red", "value": 3 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "id": 6,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Cisco RX Warning (< -15 dBm)",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS cnt\nFROM sensors s\nWHERE s.sensor_class = 'dbm'\n  AND (s.sensor_descr LIKE '%Rx Power%' OR s.sensor_descr LIKE '%RX Power%')\n  AND s.sensor_current < -15",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "id": 201,
+      "title": "Per-ONU RX Signal Overview (ClickHouse — GPON Collector)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "green", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 6 },
+      "id": 20,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "ONUs with Signal Data",
+      "type": "stat",
+      "links": [{ "title": "View All ONUs", "url": "/d/gpon-onu-list?var-signal_filter=All&from=${__from}&to=${__to}", "targetBlank": false }],
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT count() AS total\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": -25 },
+            { "color": "orange", "value": -22 },
+            { "color": "red", "value": -15 }
+          ] },
+          "unit": "dBm"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 6 },
+      "id": 21,
+      "options": { "colorMode": "value", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Worst ONU RX Signal",
+      "type": "stat",
+      "links": [{ "title": "View Worst ONUs", "url": "/d/gpon-onu-list?var-signal_filter=failure&from=${__from}&to=${__to}", "targetBlank": false }],
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT min(ont_rx_power_dbm) AS worst\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 1 },
+            { "color": "red", "value": 5 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 6 },
+      "id": 22,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Weak Signal (< -25 dBm)",
+      "type": "stat",
+      "links": [{ "title": "View Weak Signal ONUs", "url": "/d/gpon-onu-list?var-signal_filter=critical&var-signal_filter=failure&from=${__from}&to=${__to}", "targetBlank": false }],
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT count() AS cnt\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\n  AND ont_rx_power_dbm < -25",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 1 },
+            { "color": "red", "value": 3 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 6 },
+      "id": 23,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Critical Signal (< -28 dBm)",
+      "type": "stat",
+      "links": [{ "title": "View Critical ONUs", "url": "/d/gpon-onu-list?var-signal_filter=critical&from=${__from}&to=${__to}", "targetBlank": false }],
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT count() AS cnt\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\n  AND ont_rx_power_dbm < -28",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" }
+        }
+      },
+      "gridPos": { "h": 10, "w": 8, "x": 16, "y": 6 },
+      "id": 24,
+      "title": "ONU RX Signal Quality Distribution",
+      "type": "piechart",
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "pieType": "donut",
+        "legend": { "displayMode": "table", "placement": "right", "values": ["value", "percent"] }
+      },
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT\n  multiIf(\n    ont_rx_power_dbm > -15, 'Excellent (> -15 dBm)',\n    ont_rx_power_dbm > -22, 'Good (-15 to -22 dBm)',\n    ont_rx_power_dbm > -25, 'Warning (-22 to -25 dBm)',\n    ont_rx_power_dbm > -28, 'Critical (-25 to -28 dBm)',\n    'Failure (< -28 dBm)'\n  ) AS quality,\n  count() AS count\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\nGROUP BY quality\nORDER BY min(ont_rx_power_dbm) DESC",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "unit": "dBm",
+          "thresholds": { "steps": [
+            { "color": "red", "value": null },
+            { "color": "orange", "value": -28 },
+            { "color": "yellow", "value": -25 },
+            { "color": "green", "value": -22 },
+            { "color": "super-light-green", "value": -15 }
+          ] },
+          "min": -35,
+          "max": 0
+        }
+      },
+      "gridPos": { "h": 10, "w": 16, "x": 0, "y": 10 },
+      "id": 25,
+      "title": "Per-ONU RX Signal Levels (Worst First)",
+      "type": "barchart",
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "barWidth": 0.7
+      },
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT\n  concat(olt_name, ' ', toString(frame), '/', toString(slot), '/', toString(pon), ' ONU:', toString(ont_id)) AS onu,\n  ont_rx_power_dbm AS rx_dbm\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\nORDER BY ont_rx_power_dbm ASC\nLIMIT 60",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 20 },
+      "id": 202,
+      "title": "OLT SFP TX Power (LibreNMS)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "red", "value": null },
+            { "color": "orange", "value": 3 },
+            { "color": "green", "value": 5 },
+            { "color": "yellow", "value": 8 }
+          ] },
+          "unit": "dBm",
+          "min": 0,
+          "max": 10
+        }
+      },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 21 },
+      "id": 30,
+      "title": "OLT SFP GPON TX Power Levels",
+      "type": "barchart",
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "barWidth": 0.7
+      },
+      "targets": [{
+        "rawSql": "SELECT\n  CONCAT(d.hostname, ' / ', s.sensor_descr) AS sensor,\n  s.sensor_current AS tx_dbm\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_class = 'dbm'\n  AND s.sensor_descr LIKE 'SFP GPON%TX'\nORDER BY s.sensor_current ASC\nLIMIT 80",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 31 },
+      "id": 203,
+      "title": "Cisco Transceiver RX Levels (LibreNMS)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "red", "value": null },
+            { "color": "orange", "value": -20 },
+            { "color": "yellow", "value": -10 },
+            { "color": "green", "value": -5 }
+          ] },
+          "unit": "dBm",
+          "min": -25,
+          "max": 0
+        }
+      },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 32 },
+      "id": 31,
+      "title": "Cisco Transceiver RX Signal Levels",
+      "type": "barchart",
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "barWidth": 0.7
+      },
+      "targets": [{
+        "rawSql": "SELECT\n  CONCAT(d.hostname, ' / ', s.sensor_descr) AS sensor,\n  s.sensor_current AS rx_dbm\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_class = 'dbm'\n  AND (s.sensor_descr LIKE '%Rx Power%' OR s.sensor_descr LIKE '%RX Power%')\nORDER BY s.sensor_current ASC\nLIMIT 50",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 42 },
+      "id": 204,
+      "title": "Per-ONU Signal History (ClickHouse)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "dBm",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "pointSize": 3,
+            "lineWidth": 2,
+            "thresholdsStyle": { "mode": "dashed" }
+          },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": -22 },
+            { "color": "orange", "value": -25 },
+            { "color": "red", "value": -28 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 43 },
+      "id": 40,
+      "title": "ONU RX Power History (Worst 20 ONUs)",
+      "type": "timeseries",
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["min", "mean", "max", "lastNotNull"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT\n  toDateTime(ts) AS time,\n  concat(olt_name, ' ', toString(frame), '/', toString(slot), '/', toString(pon), ':', toString(ont_id)) AS metric,\n  ont_rx_power_dbm AS value\nFROM monitoring.gpon_ont_status\nWHERE $__timeFilter(ts)\n  AND ont_rx_power_dbm IS NOT NULL\n  AND ont_index IN (\n    SELECT ont_index\n    FROM monitoring.gpon_ont_status\n    WHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n      AND ont_rx_power_dbm IS NOT NULL\n    ORDER BY ont_rx_power_dbm ASC\n    LIMIT 20\n  )\nORDER BY time",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "dBm",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "pointSize": 3,
+            "lineWidth": 2
+          }
+        }
+      },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 55 },
+      "id": 41,
+      "title": "OLT RX from ONU Power History (Worst 20)",
+      "type": "timeseries",
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["min", "mean", "max", "lastNotNull"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT\n  toDateTime(ts) AS time,\n  concat(olt_name, ' ', toString(frame), '/', toString(slot), '/', toString(pon), ':', toString(ont_id)) AS metric,\n  olt_rx_power_dbm AS value\nFROM monitoring.gpon_ont_status\nWHERE $__timeFilter(ts)\n  AND olt_rx_power_dbm IS NOT NULL\n  AND ont_index IN (\n    SELECT ont_index\n    FROM monitoring.gpon_ont_status\n    WHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n      AND olt_rx_power_dbm IS NOT NULL\n    ORDER BY olt_rx_power_dbm ASC\n    LIMIT 20\n  )\nORDER BY time",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 67 },
+      "id": 205,
+      "title": "Worst Performing ONUs — Action Required",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "ONU Index" }, "properties": [
+            { "id": "links", "value": [{ "title": "View ONU Signal Detail", "url": "/d/gpon-onu-detail?var-ont_index=${__data.fields[\"ONU Index\"]}&from=${__from}&to=${__to}", "targetBlank": false }] }
+          ] },
+          { "matcher": { "id": "byName", "options": "Serial" }, "properties": [
+            { "id": "links", "value": [{ "title": "View ONU Signal Detail", "url": "/d/gpon-onu-detail?var-ont_index=${__data.fields[\"ONU Index\"]}&from=${__from}&to=${__to}", "targetBlank": false }] }
+          ] },
+          { "matcher": { "id": "byName", "options": "ONU RX (dBm)" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background-solid" },
+            { "id": "thresholds", "value": { "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": -28 },
+              { "color": "yellow", "value": -25 },
+              { "color": "green", "value": -22 }
+            ] } }
+          ] },
+          { "matcher": { "id": "byName", "options": "OLT RX (dBm)" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background-solid" },
+            { "id": "thresholds", "value": { "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": -28 },
+              { "color": "yellow", "value": -25 },
+              { "color": "green", "value": -22 }
+            ] } }
+          ] },
+          { "matcher": { "id": "byName", "options": "Quality" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background" },
+            { "id": "mappings", "value": [
+              { "options": {
+                "Excellent": { "color": "green" },
+                "Good": { "color": "super-light-green" },
+                "Warning": { "color": "yellow" },
+                "Critical": { "color": "orange" },
+                "Failure": { "color": "red" }
+              }, "type": "value" }
+            ] }
+          ] }
+        ]
+      },
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 68 },
+      "id": 50,
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "ONU RX (dBm)", "desc": false }]
+      },
+      "title": "Worst ONU Signal Quality — Action Required",
+      "type": "table",
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT\n  olt_name AS `OLT`,\n  ont_index AS `ONU Index`,\n  ont_serial AS `Serial`,\n  ont_description AS `Description`,\n  status AS `Status`,\n  round(ont_rx_power_dbm, 2) AS `ONU RX (dBm)`,\n  round(olt_rx_power_dbm, 2) AS `OLT RX (dBm)`,\n  round(ont_tx_power_dbm, 2) AS `ONU TX (dBm)`,\n  multiIf(\n    ont_rx_power_dbm > -15, 'Excellent',\n    ont_rx_power_dbm > -22, 'Good',\n    ont_rx_power_dbm > -25, 'Warning',\n    ont_rx_power_dbm > -28, 'Critical',\n    'Failure'\n  ) AS `Quality`,\n  formatDateTime(ts, '%Y-%m-%d %H:%i:%S') AS `Last Updated`\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\nORDER BY ont_rx_power_dbm ASC\nLIMIT 50",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 82 },
+      "id": 206,
+      "title": "PON Port Utilization (LibreNMS)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" }
+        }
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 83 },
+      "id": 60,
+      "title": "PON Port Load Distribution",
+      "type": "piechart",
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "pieType": "donut",
+        "legend": { "displayMode": "table", "placement": "right", "values": ["value", "percent"] }
+      },
+      "targets": [{
+        "rawSql": "SELECT\n  CASE\n    WHEN s.sensor_current < 16 THEN 'Light (< 16 ONUs)'\n    WHEN s.sensor_current < 32 THEN 'Normal (16-32)'\n    WHEN s.sensor_current < 64 THEN 'Moderate (32-64)'\n    WHEN s.sensor_current < 100 THEN 'Heavy (64-100)'\n    ELSE 'Overloaded (100+)'\n  END AS load_class,\n  COUNT(*) AS count\nFROM sensors s\nWHERE s.sensor_descr LIKE '%Added ONTs%'\n  AND s.sensor_current > 0\nGROUP BY load_class",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 64 },
+            { "color": "orange", "value": 100 },
+            { "color": "red", "value": 128 }
+          ] },
+          "custom": { "drawStyle": "bars", "fillOpacity": 80 }
+        }
+      },
+      "gridPos": { "h": 8, "w": 16, "x": 8, "y": 83 },
+      "id": 61,
+      "title": "Top Loaded PON Ports",
+      "type": "barchart",
+      "options": { "orientation": "horizontal", "showValue": "always", "barWidth": 0.7 },
+      "targets": [{
+        "rawSql": "SELECT\n  CONCAT(d.hostname, ' / ', s.sensor_descr) AS pon_port,\n  s.sensor_current AS onu_count\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_descr LIKE '%Added ONTs%'\n  AND s.sensor_current > 0\nORDER BY s.sensor_current DESC\nLIMIT 30",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 91 },
+      "id": 207,
+      "title": "Per-PON Signal Summary (ClickHouse)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Avg RX (dBm)" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background-solid" },
+            { "id": "thresholds", "value": { "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": -28 },
+              { "color": "yellow", "value": -25 },
+              { "color": "green", "value": -22 }
+            ] } }
+          ] },
+          { "matcher": { "id": "byName", "options": "Min RX (dBm)" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background-solid" },
+            { "id": "thresholds", "value": { "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": -28 },
+              { "color": "yellow", "value": -25 },
+              { "color": "green", "value": -22 }
+            ] } }
+          ] }
+        ]
+      },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 92 },
+      "id": 70,
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Min RX (dBm)", "desc": false }]
+      },
+      "title": "Per-PON Port Signal Summary",
+      "type": "table",
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT\n  olt_name AS `OLT`,\n  concat(toString(frame), '/', toString(slot), '/', toString(pon)) AS `PON Port`,\n  count() AS `ONU Count`,\n  round(avg(ont_rx_power_dbm), 2) AS `Avg RX (dBm)`,\n  round(min(ont_rx_power_dbm), 2) AS `Min RX (dBm)`,\n  round(max(ont_rx_power_dbm), 2) AS `Max RX (dBm)`,\n  countIf(ont_rx_power_dbm < -25) AS `Weak (<-25)`,\n  countIf(ont_rx_power_dbm < -28) AS `Critical (<-28)`\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\nGROUP BY olt_name, frame, slot, pon\nORDER BY min(ont_rx_power_dbm) ASC",
+        "format": 1,
+        "refId": "A"
+      }]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["gpon", "signal", "kpi", "librenms", "optical", "clickhouse"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+        "definition": "SELECT hostname FROM devices WHERE os IN ('smartax','huawei','zte','gpon') OR hardware LIKE '%MA5%' OR hardware LIKE '%C3%' ORDER BY hostname",
+        "includeAll": true,
+        "multi": true,
+        "name": "olt",
+        "query": "SELECT hostname FROM devices WHERE os IN ('smartax','huawei','zte','gpon') OR hardware LIKE '%MA5%' OR hardware LIKE '%C3%' ORDER BY hostname",
+        "refresh": 2,
+        "type": "query",
+        "label": "OLT Device"
+      }
+    ]
+  },
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "title": "GPON Signal Quality & KPIs",
+  "uid": "gpon-signal-kpi",
+  "version": 4
+}

@@ -1,0 +1,12 @@
+export_paths:
+  items: /var/lib/zabbix/export/items/*.ndjson
+  events: /var/lib/zabbix/export/events/*.ndjson
+  trends: /var/lib/zabbix/export/trends/*.ndjson
+
+clickhouse:
+  host: clickhouse
+  port: 8123
+  database: monitoring
+
+checkpoint_dir: /var/lib/netpulse-zbx-exporter/checkpoints
+batch_size: 1000

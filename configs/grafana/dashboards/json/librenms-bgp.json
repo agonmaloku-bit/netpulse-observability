@@ -1,0 +1,380 @@
+{
+  "uid": "librenms-bgp",
+  "title": "LibreNMS - BGP",
+  "tags": ["librenms", "network", "bgp", "routing"],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "30s",
+  "time": { "from": "now-5m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+        "query": "SELECT DISTINCT d.sysName AS __text, d.device_id AS __value FROM devices d JOIN bgpPeers b ON b.device_id = d.device_id WHERE d.disabled=0 ORDER BY d.sysName",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 100,
+      "title": "BGP Summary",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "id": 1,
+      "title": "Total Peers",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS 'Total Peers' FROM bgpPeers b WHERE b.device_id IN ($host)",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" }
+    },
+    {
+      "id": 2,
+      "title": "Established",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS 'Established' FROM bgpPeers b WHERE b.device_id IN ($host) AND b.bgpPeerState = 'established'",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" }
+    },
+    {
+      "id": 3,
+      "title": "Not Established",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT COUNT(*) AS 'Not Established' FROM bgpPeers b WHERE b.device_id IN ($host) AND b.bgpPeerState != 'established'",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" }
+    },
+    {
+      "id": 4,
+      "title": "Total Accepted Prefixes",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT SUM(c.AcceptedPrefixes) AS 'Accepted Prefixes' FROM bgpPeers_cbgp c WHERE c.device_id IN ($host)",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 5,
+      "title": "Total Advertised Prefixes",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "purple", "value": null }] } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT SUM(c.AdvertisedPrefixes) AS 'Advertised Prefixes' FROM bgpPeers_cbgp c WHERE c.device_id IN ($host)",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 6,
+      "title": "Total Denied Prefixes",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "orange", "value": 50 }] } },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT SUM(c.DeniedPrefixes) AS 'Denied Prefixes' FROM bgpPeers_cbgp c WHERE c.device_id IN ($host)",
+          "refId": "A"
+        }
+      ],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" }
+    },
+    {
+      "id": 101,
+      "title": "BGP Peer Details",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "collapsed": false
+    },
+    {
+      "id": 10,
+      "title": "BGP Peers - Status & Session Info",
+      "description": "All BGP peers with session state, uptime, and update counters",
+      "type": "table",
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 6 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Host" }, "properties": [{ "id": "custom.width", "value": 200 }] },
+          { "matcher": { "id": "byName", "options": "Peer IP" }, "properties": [{ "id": "custom.width", "value": 130 }] },
+          { "matcher": { "id": "byName", "options": "Remote AS" }, "properties": [{ "id": "custom.width", "value": 85 }] },
+          {
+            "matcher": { "id": "byName", "options": "State" },
+            "properties": [
+              { "id": "custom.width", "value": 110 },
+              { "id": "mappings", "value": [{ "type": "value", "options": { "established": { "text": "ESTABLISHED", "color": "green" }, "idle": { "text": "IDLE", "color": "red" }, "active": { "text": "ACTIVE", "color": "yellow" }, "connect": { "text": "CONNECT", "color": "orange" }, "opensent": { "text": "OPENSENT", "color": "orange" }, "openconfirm": { "text": "OPENCONFIRM", "color": "yellow" } } }] },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Uptime" },
+            "properties": [{ "id": "unit", "value": "s" }, { "id": "custom.width", "value": 110 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Updates In" },
+            "properties": [{ "id": "unit", "value": "short" }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Updates Out" },
+            "properties": [{ "id": "unit", "value": "short" }]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  d.sysName AS 'Host',\n  b.bgpPeerIdentifier AS 'Peer IP',\n  b.bgpPeerRemoteAs AS 'Remote AS',\n  b.astext AS 'AS Name',\n  b.bgpPeerState AS 'State',\n  b.bgpPeerAdminStatus AS 'Admin',\n  b.bgpPeerFsmEstablishedTime AS 'Uptime',\n  b.bgpLocalAddr AS 'Local IP',\n  b.bgpPeerInUpdates AS 'Updates In',\n  b.bgpPeerOutUpdates AS 'Updates Out'\nFROM bgpPeers b\nJOIN devices d ON b.device_id = d.device_id\nWHERE b.device_id IN ($host)\nORDER BY d.sysName, b.bgpPeerState DESC, b.bgpPeerRemoteAs",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": true, "countRows": true, "reducer": ["count"] },
+        "sortBy": [{ "displayName": "State", "desc": true }]
+      }
+    },
+    {
+      "id": 102,
+      "title": "Prefix Exchange",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 18 },
+      "collapsed": false
+    },
+    {
+      "id": 11,
+      "title": "BGP Prefix Exchange",
+      "description": "Accepted, advertised, denied, suppressed, and withdrawn prefixes per peer",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 19 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Host" }, "properties": [{ "id": "custom.width", "value": 200 }] },
+          { "matcher": { "id": "byName", "options": "Peer IP" }, "properties": [{ "id": "custom.width", "value": 130 }] },
+          {
+            "matcher": { "id": "byName", "options": "Accepted" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Denied" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "orange", "value": 50 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Advertised" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "purple", "value": null }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Withdrawn" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  d.sysName AS 'Host',\n  c.bgpPeerIdentifier AS 'Peer IP',\n  b.bgpPeerRemoteAs AS 'Remote AS',\n  b.astext AS 'AS Name',\n  c.afi AS 'AFI',\n  c.safi AS 'SAFI',\n  c.AcceptedPrefixes AS 'Accepted',\n  c.DeniedPrefixes AS 'Denied',\n  c.AdvertisedPrefixes AS 'Advertised',\n  c.SuppressedPrefixes AS 'Suppressed',\n  c.WithdrawnPrefixes AS 'Withdrawn'\nFROM bgpPeers_cbgp c\nJOIN bgpPeers b ON c.device_id = b.device_id AND c.bgpPeerIdentifier = b.bgpPeerIdentifier\nJOIN devices d ON c.device_id = d.device_id\nWHERE c.device_id IN ($host)\nORDER BY d.sysName, c.AcceptedPrefixes DESC",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": false },
+        "sortBy": [{ "displayName": "Accepted", "desc": true }]
+      }
+    },
+    {
+      "id": 103,
+      "title": "Visualizations",
+      "type": "row",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 29 },
+      "collapsed": false
+    },
+    {
+      "id": 12,
+      "title": "Accepted Prefixes per Peer",
+      "type": "bargauge",
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 30 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  CONCAT(b.bgpPeerIdentifier, ' (AS', b.bgpPeerRemoteAs, ')') AS 'Peer',\n  c.AcceptedPrefixes AS 'Accepted'\nFROM bgpPeers_cbgp c\nJOIN bgpPeers b ON c.device_id = b.device_id AND c.bgpPeerIdentifier = b.bgpPeerIdentifier\nWHERE c.device_id IN ($host)\nORDER BY c.AcceptedPrefixes DESC",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^Accepted$/" },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "auto"
+      },
+      "transformations": [{ "id": "convertFieldType", "options": { "conversions": [{ "targetField": "Peer", "destinationType": "string" }] } }]
+    },
+    {
+      "id": 13,
+      "title": "Advertised Prefixes per Peer",
+      "type": "bargauge",
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 30 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "purple", "value": null }] }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  CONCAT(b.bgpPeerIdentifier, ' (AS', b.bgpPeerRemoteAs, ')') AS 'Peer',\n  c.AdvertisedPrefixes AS 'Advertised'\nFROM bgpPeers_cbgp c\nJOIN bgpPeers b ON c.device_id = b.device_id AND c.bgpPeerIdentifier = b.bgpPeerIdentifier\nWHERE c.device_id IN ($host)\nORDER BY c.AdvertisedPrefixes DESC",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^Advertised$/" },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "auto"
+      },
+      "transformations": [{ "id": "convertFieldType", "options": { "conversions": [{ "targetField": "Peer", "destinationType": "string" }] } }]
+    },
+    {
+      "id": 14,
+      "title": "BGP Session Uptime",
+      "type": "bargauge",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 40 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": 3600 }, { "color": "yellow", "value": 86400 }, { "color": "green", "value": 604800 }] }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  CONCAT(b.bgpPeerIdentifier, ' (AS', b.bgpPeerRemoteAs, ')') AS 'Peer',\n  b.bgpPeerFsmEstablishedTime AS 'Uptime'\nFROM bgpPeers b\nWHERE b.device_id IN ($host) AND b.bgpPeerState = 'established'\nORDER BY b.bgpPeerFsmEstablishedTime ASC",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "/^Uptime$/" },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "namePlacement": "auto"
+      },
+      "transformations": [{ "id": "convertFieldType", "options": { "conversions": [{ "targetField": "Peer", "destinationType": "string" }] } }]
+    }
+  ],
+  "schemaVersion": 40,
+  "version": 1
+}

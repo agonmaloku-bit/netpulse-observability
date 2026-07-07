@@ -1,0 +1,5 @@
+# Example Zabbix server settings for real-time export.
+# Validate option names against the selected Zabbix version before production use.
+ExportDir=/var/lib/zabbix/export
+ExportFileSize=1024M
+ExportType=events,history,trends

@@ -1,0 +1,344 @@
+# ============================================================================
+# LibreNMS SNMP Polling Template — Huawei GPON OLT
+# ============================================================================
+# Vendor:   Huawei (MA56xx / MA58xx series)
+# Purpose:  Monitor PON ports, ONUs, optical signals, distance, slot health
+# Source:   OIDs extracted from HuaweiOLT.php provisioning class
+# Usage:    Import via LibreNMS Custom OID Polling or place in
+#           /opt/librenms/includes/definitions/ for auto-discovery
+# ============================================================================
+
+os: huawei-gpon
+text: Huawei GPON OLT
+type: network
+group: gpon
+discovery:
+  - sysObjectID:
+      - .1.3.6.1.4.1.2011.2.6     # Huawei MA56xx/MA58xx OLTs
+
+# ──────────────────────────────────────────────────────────────
+#  CUSTOM OID DEFINITIONS FOR LIBRENMS POLLING
+# ──────────────────────────────────────────────────────────────
+# These can be added through LibreNMS Web UI:
+#   Devices → [device] → Settings → Custom OID
+# Or via LibreNMS API / CLI poller modules.
+#
+# All OIDs below are provided in a format suitable for
+# adding as LibreNMS custom OIDs or for use in custom
+# poller scripts.
+
+custom_oids:
+
+  # ── OLT System Information ───────────────────────────────
+  - name: huawei_olt_sysname
+    oid: ".1.3.6.1.2.1.1.5.0"
+    type: string
+    description: "OLT System Name"
+    group: "GPON OLT System"
+
+  - name: huawei_olt_uptime
+    oid: ".1.3.6.1.2.1.1.3.0"
+    type: timeticks
+    description: "OLT System Uptime"
+    group: "GPON OLT System"
+
+  # ── Slot / Card Inventory ────────────────────────────────
+  - name: huawei_slot_index
+    oid: ".1.3.6.1.4.1.2011.6.3.3.2.1.1"
+    type: walk
+    description: "Slot Index"
+    group: "GPON OLT Slots"
+
+  - name: huawei_slot_type
+    oid: ".1.3.6.1.4.1.2011.6.3.3.2.1.2"
+    type: walk
+    description: "Slot Card Type"
+    group: "GPON OLT Slots"
+
+  - name: huawei_slot_type_name
+    oid: ".1.3.6.1.4.1.2011.6.3.3.2.1.21"
+    type: walk
+    description: "Slot Card Type Name (e.g. GPBD, GPFD, H901GPHF)"
+    group: "GPON OLT Slots"
+
+  - name: huawei_slot_oper_status
+    oid: ".1.3.6.1.4.1.2011.6.3.3.2.1.8"
+    type: walk
+    description: "Slot Operational Status (1=normal, 2=fault, 5=unconfirmed)"
+    group: "GPON OLT Slots"
+    alerts:
+      - condition: "!= 1"
+        severity: warning
+        message: "Slot operational status abnormal"
+
+  - name: huawei_slot_work_mode
+    oid: ".1.3.6.1.4.1.2011.6.3.3.2.1.6"
+    type: walk
+    description: "Slot Work Mode / Processor Status"
+    group: "GPON OLT Slots"
+
+  - name: huawei_slot_serial_num
+    oid: ".1.3.6.1.4.1.2011.6.3.3.2.1.11"
+    type: walk
+    description: "Slot Serial Number"
+    group: "GPON OLT Slots"
+
+  - name: huawei_slot_temperature
+    oid: ".1.3.6.1.4.1.2011.6.3.3.2.1.13"
+    type: walk
+    unit: "°C"
+    description: "Slot Board Temperature"
+    group: "GPON OLT Slots"
+    alerts:
+      - condition: "> 70"
+        severity: warning
+        message: "Board temperature exceeds 70°C"
+      - condition: "> 85"
+        severity: critical
+        message: "Board temperature exceeds 85°C"
+
+  - name: huawei_slot_version
+    oid: ".1.3.6.1.4.1.2011.6.3.3.2.1.5"
+    type: walk
+    description: "Slot Software Version"
+    group: "GPON OLT Slots"
+
+  - name: huawei_subslot_ports
+    oid: ".1.3.6.1.4.1.2011.6.3.3.3.1.3"
+    type: walk
+    description: "Number of Ports per Sub-Slot"
+    group: "GPON OLT Slots"
+
+  # ── PON Port Status ──────────────────────────────────────
+  - name: huawei_pon_description
+    oid: ".1.3.6.1.2.1.31.1.1.1.1"
+    type: walk
+    description: "PON Port Interface Name/Description"
+    group: "GPON PON Ports"
+
+  - name: huawei_pon_alias
+    oid: ".1.3.6.1.2.1.31.1.1.1.18"
+    type: walk
+    description: "PON Port Alias"
+    group: "GPON PON Ports"
+
+  - name: huawei_pon_admin_status
+    oid: ".1.3.6.1.2.1.2.2.1.7"
+    type: walk
+    description: "PON Port Admin Status (1=up, 2=down)"
+    group: "GPON PON Ports"
+
+  - name: huawei_pon_oper_status
+    oid: ".1.3.6.1.2.1.2.2.1.8"
+    type: walk
+    description: "PON Port Operational Status (1=up, 2=down)"
+    group: "GPON PON Ports"
+    alerts:
+      - condition: "!= 1"
+        severity: critical
+        message: "PON port is operationally down"
+
+  - name: huawei_pon_uptime
+    oid: ".1.3.6.1.2.1.2.2.1.9"
+    type: walk
+    description: "PON Port Last Change Time"
+    group: "GPON PON Ports"
+
+  - name: huawei_pon_if_type
+    oid: ".1.3.6.1.2.1.2.2.1.3"
+    type: walk
+    description: "Interface Type (filter for GPON type=250)"
+    group: "GPON PON Ports"
+
+  # ── PON Port ONU Count & Range ──────────────────────────
+  - name: huawei_pon_onu_count
+    oid: ".1.3.6.1.4.1.2011.6.128.1.1.2.21.1.16"
+    type: walk
+    unit: "ONUs"
+    description: "Number of ONUs on PON Port"
+    group: "GPON PON Ports"
+
+  - name: huawei_pon_range_min
+    oid: ".1.3.6.1.4.1.2011.6.128.1.1.2.21.1.1"
+    type: walk
+    unit: "m"
+    description: "PON Port Minimum ONU Distance (meters)"
+    group: "GPON PON Ports"
+
+  - name: huawei_pon_range_max
+    oid: ".1.3.6.1.4.1.2011.6.128.1.1.2.21.1.2"
+    type: walk
+    unit: "m"
+    description: "PON Port Maximum ONU Distance (meters)"
+    group: "GPON PON Ports"
+
+  - name: huawei_pon_autofind_enable
+    oid: ".1.3.6.1.4.1.2011.6.128.1.1.2.21.1.4"
+    type: walk
+    description: "PON Auto-Find ONT Enable (1=enabled)"
+    group: "GPON PON Ports"
+
+  # ── PON Port TX Power (OLT side) ────────────────────────
+  - name: huawei_pon_tx_power
+    oid: ".1.3.6.1.4.1.2011.6.128.1.1.2.23.1.4"
+    type: walk
+    unit: "0.01 dBm"
+    description: "PON Port TX Optical Power (divide by 100 for dBm)"
+    group: "GPON Optical Signal"
+
+  # ── ONU Registration & Status ────────────────────────────
+  - name: huawei_ont_sn
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.43.1.3"
+    type: walk
+    description: "ONT Serial Number"
+    group: "GPON ONU Inventory"
+
+  - name: huawei_ont_auth_method
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.43.1.2"
+    type: walk
+    description: "ONT Authentication Method (1=SN, 2=password, 3=SN+password)"
+    group: "GPON ONU Inventory"
+
+  - name: huawei_ont_mgmt_mode
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.43.1.6"
+    type: walk
+    description: "ONT Management Mode (0=OMCI, 1=non-OMCI)"
+    group: "GPON ONU Inventory"
+
+  - name: huawei_ont_entry_status
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.43.1.10"
+    type: walk
+    description: "ONT Entry Status (1=active, 6=destroy)"
+    group: "GPON ONU Inventory"
+
+  - name: huawei_ont_line_profile
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.43.1.7"
+    type: walk
+    description: "ONT Line Profile Name"
+    group: "GPON ONU Inventory"
+
+  - name: huawei_ont_service_profile
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.43.1.8"
+    type: walk
+    description: "ONT Service Profile Name"
+    group: "GPON ONU Inventory"
+
+  - name: huawei_ont_description
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.43.1.9"
+    type: walk
+    description: "ONT Description"
+    group: "GPON ONU Inventory"
+
+  # ── ONU Activation Control ──────────────────────────────
+  - name: huawei_ont_active_status
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.46.1.1"
+    type: walk
+    description: "ONT Active Status (1=activate, 2=deactivate)"
+    group: "GPON ONU Status"
+    alerts:
+      - condition: "== 2"
+        severity: warning
+        message: "ONT is deactivated"
+
+  # ── IP / WAN Config ─────────────────────────────────────
+  - name: huawei_ont_ip_config_mode
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.49.1.1"
+    type: walk
+    description: "ONT IP Config Mode"
+    group: "GPON ONU Config"
+
+  - name: huawei_ont_ip_config_vlan
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.2.49.1.8"
+    type: walk
+    description: "ONT IP Config VLAN ID"
+    group: "GPON ONU Config"
+
+  # ── Traffic / Bandwidth Profiles ────────────────────────
+  - name: huawei_traffic_profile_name
+    oid: "1.3.6.1.4.1.2011.5.14.3.8.1.2"
+    type: walk
+    description: "IP Traffic Profile Name"
+    group: "GPON Bandwidth"
+
+  - name: huawei_traffic_profile_cir
+    oid: "1.3.6.1.4.1.2011.5.14.3.8.1.3"
+    type: walk
+    unit: "kbps"
+    description: "Traffic Profile CIR (Committed Information Rate)"
+    group: "GPON Bandwidth"
+
+  - name: huawei_traffic_profile_pir
+    oid: "1.3.6.1.4.1.2011.5.14.3.8.1.5"
+    type: walk
+    unit: "kbps"
+    description: "Traffic Profile PIR (Peak Information Rate)"
+    group: "GPON Bandwidth"
+
+  # ── DBA Profiles ────────────────────────────────────────
+  - name: huawei_dba_profile_type
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.3.21.1.2"
+    type: walk
+    description: "DBA Profile Type"
+    group: "GPON Bandwidth"
+
+  - name: huawei_dba_profile_max_rate
+    oid: "1.3.6.1.4.1.2011.6.128.1.1.3.21.1.5"
+    type: walk
+    unit: "kbps"
+    description: "DBA Profile Maximum Rate"
+    group: "GPON Bandwidth"
+
+  # ── Uplink Ports ────────────────────────────────────────
+  - name: huawei_uplink_type
+    oid: ".1.3.6.1.4.1.2011.5.14.1.4.1.5"
+    type: walk
+    description: "Uplink Port Type"
+    group: "GPON Uplinks"
+
+  - name: huawei_uplink_mtu
+    oid: ".1.3.6.1.2.1.2.2.1.4"
+    type: walk
+    unit: "bytes"
+    description: "Uplink Port MTU"
+    group: "GPON Uplinks"
+
+  # ── VLAN Inventory ──────────────────────────────────────
+  - name: huawei_vlan_description
+    oid: "1.3.6.1.4.1.2011.5.6.1.1.1.2"
+    type: walk
+    description: "VLAN Description"
+    group: "GPON VLANs"
+
+  - name: huawei_vlan_type
+    oid: "1.3.6.1.4.1.2011.5.6.1.1.1.4"
+    type: walk
+    description: "VLAN Type (7=smartVlan)"
+    group: "GPON VLANs"
+
+
+# ──────────────────────────────────────────────────────────────
+#  SIGNAL QUALITY THRESHOLDS / KPIs
+# ──────────────────────────────────────────────────────────────
+signal_kpis:
+  # Huawei reports optical power in 0.01 dBm units
+  # -8 dBm to -28 dBm is typical acceptable range for GPON
+  olt_tx_power:
+    oid: ".1.3.6.1.4.1.2011.6.128.1.1.2.23.1.4"
+    unit: "0.01 dBm"
+    warning_low: -800      # -8 dBm (too high, near saturation)
+    normal_low: -500       # -5 dBm
+    normal_high: -2500     # -25 dBm
+    warning_high: -2800    # -28 dBm (weak signal)
+    critical_high: -3000   # -30 dBm (link failure imminent)
+
+  distance:
+    oid_min: ".1.3.6.1.4.1.2011.6.128.1.1.2.21.1.1"
+    oid_max: ".1.3.6.1.4.1.2011.6.128.1.1.2.21.1.2"
+    unit: "meters"
+    warning_high: 15000    # 15 km — standard GPON Class B+ limit
+    critical_high: 20000   # 20 km — extended reach limit
+
+  onu_count_per_pon:
+    oid: ".1.3.6.1.4.1.2011.6.128.1.1.2.21.1.16"
+    warning_high: 100      # PON port getting crowded
+    critical_high: 128     # Maximum ONUs per PON

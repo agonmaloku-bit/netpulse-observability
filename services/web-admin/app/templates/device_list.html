@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading split-heading">
+  <div>
+    <h1>Devices</h1>
+    <p>Latest device onboarding status from ClickHouse audit history.</p>
+  </div>
+  <a class="button-link" href="/devices/new">Add Device</a>
+</section>
+
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+<section class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Host</th>
+        <th>Address</th>
+        <th>SNMP</th>
+        <th>Vendor</th>
+        <th>Role</th>
+        <th>Site</th>
+        <th>Status</th>
+        <th>Zabbix</th>
+        <th>Last Seen</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for device in devices %}
+      <tr>
+        <td>
+          <strong>{{ device.visible_name or device.host_name }}</strong>
+          <span>{{ device.host_name }}</span>
+        </td>
+        <td>{{ device.mgmt_address }}:{{ device.snmp_port }}</td>
+        <td>v{{ device.snmp_version }}</td>
+        <td>
+          {{ device.vendor or '-' }}
+          {% if device.model %}<span>{{ device.model }}</span>{% endif %}
+        </td>
+        <td>{{ device.role or device.device_type or '-' }}</td>
+        <td>
+          {{ device.site or '-' }}
+          {% if device.pop %}<span>{{ device.pop }}</span>{% endif %}
+        </td>
+        <td><span class="status-pill {{ device.onboarding_status }}">{{ device.onboarding_status }}</span></td>
+        <td>{% if device.zabbix_host_id %}{{ device.zabbix_host_id }}{% else %}-{% endif %}</td>
+        <td>{{ device.last_seen }}</td>
+        <td class="row-actions">
+          <a class="row-action" href="/devices/{{ device.host_name }}/edit">Edit</a>
+          <form method="post" action="/devices/{{ device.host_name }}/delete" style="display:inline" onsubmit="return confirm('Delete {{ device.visible_name or device.host_name }} from Zabbix and ClickHouse?')">
+            <button type="submit" class="row-action delete">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="10" class="empty-state">No devices have been onboarded yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

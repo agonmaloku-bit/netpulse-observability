@@ -1,0 +1,27 @@
+collector_id: gpon-collector-01
+interval_seconds: 300
+api_url: http://api-ingest:8090/api/v1
+api_token: change_me
+
+snmp:
+  timeout_seconds: 5
+  retries: 2
+  max_parallel_olts: 5
+  max_parallel_walks_per_olt: 3
+
+olt_inventory:
+  source: yaml
+  devices: []
+
+huawei_oid_profiles:
+  default_profile: huawei_ma5800
+  profile_files: []
+
+polling:
+  collect_ont_status: true
+  collect_ont_optics: true
+  collect_ont_distance: true
+  collect_ont_description: true
+  collect_last_down_cause: true
+  collect_olt_rx_power: true
+  collect_uptime: true

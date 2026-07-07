@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading split-heading">
+  <div>
+    <h1>MTR Destinations</h1>
+    <p>Manage network quality monitoring targets. The MTR agent traces these hosts and reports results to ClickHouse.</p>
+  </div>
+</section>
+
+{% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+
+<section class="form-section" style="margin-bottom: 18px;">
+  <h2>Add Destination</h2>
+  <form method="post" action="/mtr" class="mtr-add-form">
+    <div class="field-grid">
+      <label>IP Address or Domain<input name="target" required placeholder="8.8.8.8 or google.com"></label>
+      <label>Description<input name="description" placeholder="Google DNS, Upstream ISP, etc."></label>
+      <label style="align-self: end;"><button type="submit">Add</button></label>
+    </div>
+  </form>
+</section>
+
+<section class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Target</th>
+        <th>Description</th>
+        <th>Status</th>
+        <th>Added</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for dest in destinations %}
+      <tr>
+        <td><strong>{{ dest.target }}</strong></td>
+        <td>{{ dest.description or '-' }}</td>
+        <td><span class="status-pill {{ 'created' if dest.enabled else 'failed' }}">{{ 'active' if dest.enabled else 'disabled' }}</span></td>
+        <td>{{ dest.created_at }}</td>
+        <td class="row-actions">
+          <form method="post" action="/mtr/{{ dest.target }}/delete" style="display:inline" onsubmit="return confirm('Remove {{ dest.target }} from MTR monitoring?')">
+            <button type="submit" class="row-action delete">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" class="empty-state">No MTR destinations configured. Add one above to start monitoring.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

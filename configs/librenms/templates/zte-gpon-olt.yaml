@@ -1,0 +1,341 @@
+# ============================================================================
+# LibreNMS SNMP Polling Template — ZTE GPON OLT
+# ============================================================================
+# Vendor:   ZTE (C300 / C320 / C600 series)
+# Purpose:  Monitor PON ports, ONUs, optical signals, distance, slot health
+# Source:   OIDs extracted from Zte.php provisioning class
+# Usage:    Import via LibreNMS Custom OID Polling or place in
+#           /opt/librenms/includes/definitions/ for auto-discovery
+# ============================================================================
+
+os: zte-gpon
+text: ZTE GPON OLT
+type: network
+group: gpon
+discovery:
+  - sysObjectID:
+      - .1.3.6.1.4.1.3902          # ZTE enterprise OID
+
+# ──────────────────────────────────────────────────────────────
+#  CUSTOM OID DEFINITIONS FOR LIBRENMS POLLING
+# ──────────────────────────────────────────────────────────────
+
+custom_oids:
+
+  # ── OLT System Information ───────────────────────────────
+  - name: zte_olt_sysname
+    oid: ".1.3.6.1.2.1.1.5.0"
+    type: string
+    description: "OLT System Name"
+    group: "GPON OLT System"
+
+  - name: zte_olt_uptime
+    oid: ".1.3.6.1.2.1.1.3.0"
+    type: timeticks
+    description: "OLT System Uptime"
+    group: "GPON OLT System"
+
+  # ── Slot / Card Inventory ────────────────────────────────
+  - name: zte_board_type
+    oid: ".1.3.6.1.4.1.3902.1015.2.1.1.3.1.4.1.1"
+    type: walk
+    description: "Board Card Type (e.g. GTGHK, PRAM, SMXA)"
+    group: "GPON OLT Slots"
+
+  - name: zte_board_description
+    oid: ".1.3.6.1.2.1.47.1.1.1.1.2"
+    type: walk
+    description: "Board Description (entPhysicalDescr)"
+    group: "GPON OLT Slots"
+
+  - name: zte_board_status
+    oid: ".1.3.6.1.4.1.3902.1082.10.1.2.4.1.5.1.1"
+    type: walk
+    description: "Board Online Status (1=active, 3=fault)"
+    group: "GPON OLT Slots"
+    alerts:
+      - condition: "!= 1"
+        severity: warning
+        message: "Board status abnormal"
+
+  - name: zte_board_oper_status
+    oid: ".1.3.6.1.4.1.3902.1082.10.1.2.4.1.24.1.1"
+    type: walk
+    description: "Board Operational Status"
+    group: "GPON OLT Slots"
+
+  - name: zte_board_processor
+    oid: ".1.3.6.1.4.1.3902.1082.10.1.2.4.1.6.1.1"
+    type: walk
+    description: "Board Processor State"
+    group: "GPON OLT Slots"
+
+  - name: zte_board_ports
+    oid: ".1.3.6.1.4.1.3902.1082.10.1.2.4.1.7.1.1"
+    type: walk
+    description: "Board Port Count"
+    group: "GPON OLT Slots"
+
+  - name: zte_board_serial
+    oid: ".1.3.6.1.4.1.3902.1082.10.1.2.4.1.14.1.1"
+    type: walk
+    description: "Board Serial Number"
+    group: "GPON OLT Slots"
+
+  - name: zte_board_version
+    oid: ".1.3.6.1.4.1.3902.1082.10.1.2.4.1.23.1.1"
+    type: walk
+    description: "Board Software Version"
+    group: "GPON OLT Slots"
+
+  # ── PON Port Status ──────────────────────────────────────
+  - name: zte_pon_if_name
+    oid: ".1.3.6.1.2.1.31.1.1.1.1"
+    type: walk
+    description: "PON Port Interface Name"
+    group: "GPON PON Ports"
+
+  - name: zte_pon_if_speed
+    oid: ".1.3.6.1.2.1.31.1.1.1.15"
+    type: walk
+    unit: "Mbps"
+    description: "PON Port High Speed"
+    group: "GPON PON Ports"
+
+  - name: zte_pon_if_alias
+    oid: ".1.3.6.1.2.1.31.1.1.1.18"
+    type: walk
+    description: "PON Port Alias"
+    group: "GPON PON Ports"
+
+  - name: zte_pon_admin_status
+    oid: ".1.3.6.1.2.1.2.2.1.7"
+    type: walk
+    description: "PON Port Admin Status (1=up, 2=down)"
+    group: "GPON PON Ports"
+
+  - name: zte_pon_oper_status
+    oid: ".1.3.6.1.2.1.2.2.1.8"
+    type: walk
+    description: "PON Port Operational Status (1=up, 2=down)"
+    group: "GPON PON Ports"
+    alerts:
+      - condition: "!= 1"
+        severity: critical
+        message: "PON port is operationally down"
+
+  - name: zte_pon_uptime
+    oid: ".1.3.6.1.2.1.2.2.1.9"
+    type: walk
+    description: "PON Port Last Change Time"
+    group: "GPON PON Ports"
+
+  - name: zte_pon_if_type
+    oid: ".1.3.6.1.2.1.2.2.1.3"
+    type: walk
+    description: "Interface Type (filter for GPON type=250)"
+    group: "GPON PON Ports"
+
+  - name: zte_uplink_type
+    oid: ".1.3.6.1.4.1.3902.1082.30.20.2.2.3.1.6"
+    type: walk
+    description: "Uplink Type"
+    group: "GPON PON Ports"
+
+  # ── PON Port ONU Range (Distance) ───────────────────────
+  - name: zte_pon_range_min
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.2.3.1.7"
+    type: walk
+    unit: "m"
+    description: "PON Port Minimum ONU Distance (meters)"
+    group: "GPON PON Ports"
+
+  - name: zte_pon_range_max
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.2.3.1.8"
+    type: walk
+    unit: "m"
+    description: "PON Port Maximum ONU Distance (meters)"
+    group: "GPON PON Ports"
+
+  # ── Optical Signal Levels ────────────────────────────────
+  - name: zte_pon_tx_power
+    oid: ".1.3.6.1.4.1.3902.1082.30.40.2.4.1.3"
+    type: walk
+    unit: "0.01 dBm"
+    description: "PON Port TX Optical Power (divide by 100 for dBm)"
+    group: "GPON Optical Signal"
+
+  - name: zte_pon_rx_power
+    oid: ".1.3.6.1.4.1.3902.1082.30.40.2.4.1.2"
+    type: walk
+    unit: "0.01 dBm"
+    description: "PON Port RX Optical Power (divide by 100 for dBm)"
+    group: "GPON Optical Signal"
+
+  # ── ONU Registration & Management ───────────────────────
+  - name: zte_ont_sn
+    oid: ".1.3.6.1.4.1.3902.1082.500.20.2.1.2.1.3"
+    type: walk
+    description: "ONT Serial Number"
+    group: "GPON ONU Inventory"
+
+  - name: zte_onu_mgmt_type_name
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.1"
+    type: walk
+    description: "ONU Type Name Reference"
+    group: "GPON ONU Inventory"
+
+  - name: zte_onu_mgmt_name
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.2"
+    type: walk
+    description: "ONU Friendly Name"
+    group: "GPON ONU Inventory"
+
+  - name: zte_onu_mgmt_desc
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.3"
+    type: walk
+    description: "ONU Description"
+    group: "GPON ONU Inventory"
+
+  - name: zte_onu_mgmt_reg_mode
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.5"
+    type: walk
+    description: "ONU Registration Mode"
+    group: "GPON ONU Inventory"
+
+  - name: zte_onu_mgmt_sn
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.6"
+    type: walk
+    description: "ONU Serial Number (Octet String)"
+    group: "GPON ONU Inventory"
+
+  - name: zte_onu_target_status
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.10"
+    type: walk
+    description: "ONU Target Status (omccReady/deactive)"
+    group: "GPON ONU Status"
+    alerts:
+      - condition: "!= 1"
+        severity: warning
+        message: "ONU is not in omccReady state"
+
+  - name: zte_onu_activate
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.8.1.1"
+    type: walk
+    description: "ONU Activation Status"
+    group: "GPON ONU Status"
+
+  - name: zte_onu_vport_mode
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.11"
+    type: walk
+    description: "ONU VPort Mode (gemport/onu/manual)"
+    group: "GPON ONU Config"
+
+  - name: zte_onu_dba_mode
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.3.1.12"
+    type: walk
+    description: "ONU DBA Mode (sr/nsr/hybrid)"
+    group: "GPON ONU Config"
+
+  # ── Bandwidth Profiles ──────────────────────────────────
+  - name: zte_bw_profile_fixed
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.1.2.1.2"
+    type: walk
+    unit: "kbps"
+    description: "Bandwidth Profile Fixed Rate"
+    group: "GPON Bandwidth"
+
+  - name: zte_bw_profile_assured
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.1.2.1.3"
+    type: walk
+    unit: "kbps"
+    description: "Bandwidth Profile Assured Rate"
+    group: "GPON Bandwidth"
+
+  - name: zte_bw_profile_maximum
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.1.2.1.4"
+    type: walk
+    unit: "kbps"
+    description: "Bandwidth Profile Maximum Rate"
+    group: "GPON Bandwidth"
+
+  - name: zte_bw_profile_type
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.1.2.1.5"
+    type: walk
+    description: "Bandwidth Profile Type"
+    group: "GPON Bandwidth"
+
+  # ── GEM Port & T-CONT ──────────────────────────────────
+  - name: zte_tcont_bw_profile
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.4.1.3"
+    type: walk
+    description: "T-CONT Bandwidth Profile Name"
+    group: "GPON Bandwidth"
+
+  - name: zte_gemport_us_traffic
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.5.1.10"
+    type: walk
+    description: "GEM Port Upstream Traffic Profile"
+    group: "GPON Bandwidth"
+
+  - name: zte_gemport_ds_traffic
+    oid: ".1.3.6.1.4.1.3902.1082.500.10.2.3.5.1.11"
+    type: walk
+    description: "GEM Port Downstream Traffic Profile"
+    group: "GPON Bandwidth"
+
+  # ── VLAN Inventory ──────────────────────────────────────
+  - name: zte_vlan_index
+    oid: ".1.3.6.1.2.1.17.7.1.4.3.1.1"
+    type: walk
+    description: "VLAN Index"
+    group: "GPON VLANs"
+
+  - name: zte_vlan_description
+    oid: ".1.3.6.1.4.1.3902.1082.40.50.2.1.2.1.2"
+    type: walk
+    description: "VLAN Description"
+    group: "GPON VLANs"
+
+  - name: zte_vlan_untagged
+    oid: ".1.3.6.1.4.1.3902.1082.40.50.2.1.4.1.6"
+    type: walk
+    description: "VLAN Untagged Port List"
+    group: "GPON VLANs"
+
+  - name: zte_vlan_tagged
+    oid: ".1.3.6.1.4.1.3902.1082.40.50.2.1.4.1.7"
+    type: walk
+    description: "VLAN Tagged Port List"
+    group: "GPON VLANs"
+
+
+# ──────────────────────────────────────────────────────────────
+#  SIGNAL QUALITY THRESHOLDS / KPIs
+# ──────────────────────────────────────────────────────────────
+signal_kpis:
+  # ZTE reports optical power in 0.01 dBm units
+  olt_tx_power:
+    oid: ".1.3.6.1.4.1.3902.1082.30.40.2.4.1.3"
+    unit: "0.01 dBm"
+    warning_low: -800      # -8 dBm
+    normal_low: -500       # -5 dBm
+    normal_high: -2500     # -25 dBm
+    warning_high: -2800    # -28 dBm
+    critical_high: -3000   # -30 dBm
+
+  olt_rx_power:
+    oid: ".1.3.6.1.4.1.3902.1082.30.40.2.4.1.2"
+    unit: "0.01 dBm"
+    warning_low: -800      # -8 dBm
+    normal_low: -500       # -5 dBm
+    normal_high: -2500     # -25 dBm
+    warning_high: -2800    # -28 dBm
+    critical_high: -3000   # -30 dBm
+
+  distance:
+    oid_min: ".1.3.6.1.4.1.3902.1082.500.10.2.2.3.1.7"
+    oid_max: ".1.3.6.1.4.1.3902.1082.500.10.2.2.3.1.8"
+    unit: "meters"
+    warning_high: 15000
+    critical_high: 20000

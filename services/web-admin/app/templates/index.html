@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading">
+  <h1>Network Management</h1>
+  <p>Onboard SNMP devices into Zabbix and LibreNMS, manage MTR targets, and use Grafana for dashboards.</p>
+</section>
+
+<section class="action-grid">
+  <a class="action" href="/devices/new">
+    <strong>Add device</strong>
+    <span>Create a host in Zabbix and LibreNMS with SNMP interface, groups, templates, and metadata.</span>
+  </a>
+  <a class="action" href="/devices">
+    <strong>Device list</strong>
+    <span>Review latest onboarding status, Zabbix host IDs, management addresses, and metadata.</span>
+  </a>
+  <a class="action" href="/mtr">
+    <strong>MTR Destinations</strong>
+    <span>Manage network quality monitoring targets. Add IPs or domains to trace with MTR.</span>
+  </a>
+  <a class="action" href="{{ settings.grafana_public_url }}">
+    <strong>Open Grafana</strong>
+    <span>View dashboards, SLA reports, MTR quality, traffic, and long-term analytics.</span>
+  </a>
+  <a class="action" href="{{ settings.librenms_public_url }}">
+    <strong>Open LibreNMS</strong>
+    <span>SNMP device monitoring, interface graphs, alerting, and network discovery.</span>
+  </a>
+  <a class="action" href="{{ settings.zabbix_public_url }}">
+    <strong>Open Zabbix</strong>
+    <span>Infrastructure monitoring, triggers, actions, and template management.</span>
+  </a>
+</section>
+{% endblock %}

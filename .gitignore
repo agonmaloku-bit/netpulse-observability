@@ -1,0 +1,26 @@
+# Local secrets
+.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Logs and runtime data
+*.log
+*.pid
+data/
+tmp/
+
+# OS and editor noise
+.DS_Store
+.vscode/
+
+# Backup files
+*.bak
+*.orig

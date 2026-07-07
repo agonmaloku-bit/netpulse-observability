@@ -1,0 +1,857 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "title": "ONU Signal List",
+      "url": "/d/gpon-onu-list",
+      "type": "link",
+      "icon": "dashboard"
+    },
+    {
+      "title": "Signal Quality & KPIs",
+      "url": "/d/gpon-signal-kpi",
+      "type": "link",
+      "icon": "dashboard"
+    },
+    {
+      "title": "GPON Overview",
+      "url": "/d/gpon-overview",
+      "type": "link",
+      "icon": "dashboard"
+    }
+  ],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 100,
+      "title": "ONU $ont_index \u2014 Current Status",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/value/"
+        },
+        "textMode": "value"
+      },
+      "title": "Serial Number",
+      "type": "stat",
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT ont_serial AS value\nFROM monitoring.gpon_ont_status\nWHERE ont_index = '${ont_index}'\nORDER BY ts DESC LIMIT 1",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 4,
+        "y": 1
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/value/"
+        },
+        "textMode": "value"
+      },
+      "title": "Description",
+      "type": "stat",
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT if(ont_description = '', 'N/A', ont_description) AS value\nFROM monitoring.gpon_ont_status\nWHERE ont_index = '${ont_index}'\nORDER BY ts DESC LIMIT 1",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "options": {
+                "online": {
+                  "color": "green",
+                  "text": "ONLINE"
+                },
+                "offline": {
+                  "color": "red",
+                  "text": "OFFLINE"
+                }
+              },
+              "type": "value"
+            }
+          ]
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 10,
+        "y": 1
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/value/"
+        },
+        "textMode": "value"
+      },
+      "title": "Status",
+      "type": "stat",
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT status AS value\nFROM monitoring.gpon_ont_status\nWHERE ont_index = '${ont_index}'\nORDER BY ts DESC LIMIT 1",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "dBm",
+          "thresholds": {
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -28
+              },
+              {
+                "color": "yellow",
+                "value": -25
+              },
+              {
+                "color": "light-green",
+                "value": -22
+              },
+              {
+                "color": "green",
+                "value": -15
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 13,
+        "y": 1
+      },
+      "id": 4,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "title": "Current ONU RX",
+      "type": "stat",
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT round(ont_rx_power_dbm, 2) AS value\nFROM monitoring.gpon_ont_status\nWHERE ont_index = '${ont_index}'\n  AND ont_rx_power_dbm IS NOT NULL\nORDER BY ts DESC LIMIT 1",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "dBm",
+          "thresholds": {
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 16,
+        "y": 1
+      },
+      "id": 5,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "title": "Current ONU TX",
+      "type": "stat",
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT round(ont_tx_power_dbm, 2) AS value\nFROM monitoring.gpon_ont_status\nWHERE ont_index = '${ont_index}'\n  AND ont_tx_power_dbm IS NOT NULL\nORDER BY ts DESC LIMIT 1",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "dBm",
+          "thresholds": {
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -28
+              },
+              {
+                "color": "yellow",
+                "value": -25
+              },
+              {
+                "color": "green",
+                "value": -22
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 19,
+        "y": 1
+      },
+      "id": 6,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "title": "Current OLT RX",
+      "type": "stat",
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT round(olt_rx_power_dbm, 2) AS value\nFROM monitoring.gpon_ont_status\nWHERE ont_index = '${ont_index}'\n  AND olt_rx_power_dbm IS NOT NULL\nORDER BY ts DESC LIMIT 1",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -28
+              },
+              {
+                "color": "yellow",
+                "value": -25
+              },
+              {
+                "color": "light-green",
+                "value": -22
+              },
+              {
+                "color": "green",
+                "value": -15
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "options": {
+                "Excellent": {
+                  "color": "green",
+                  "text": "EXCELLENT"
+                },
+                "Good": {
+                  "color": "light-green",
+                  "text": "GOOD"
+                },
+                "Warning": {
+                  "color": "yellow",
+                  "text": "WARNING"
+                },
+                "Critical": {
+                  "color": "orange",
+                  "text": "CRITICAL"
+                },
+                "Failure": {
+                  "color": "red",
+                  "text": "FAILURE"
+                }
+              },
+              "type": "value"
+            }
+          ]
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 2,
+        "x": 22,
+        "y": 1
+      },
+      "id": 7,
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [],
+          "fields": "/value/"
+        },
+        "textMode": "value"
+      },
+      "title": "Quality",
+      "type": "stat",
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT multiIf(\n  ont_rx_power_dbm > -15, 'Excellent',\n  ont_rx_power_dbm > -22, 'Good',\n  ont_rx_power_dbm > -25, 'Warning',\n  ont_rx_power_dbm > -28, 'Critical',\n  'Failure'\n) AS value\nFROM monitoring.gpon_ont_status\nWHERE ont_index = '${ont_index}'\n  AND ont_rx_power_dbm IS NOT NULL\nORDER BY ts DESC LIMIT 1",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "id": 101,
+      "title": "ONU RX Power History",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          },
+          "unit": "dBm",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 15,
+            "pointSize": 5,
+            "lineWidth": 2,
+            "showPoints": "always",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": -22
+              },
+              {
+                "color": "orange",
+                "value": -25
+              },
+              {
+                "color": "red",
+                "value": -28
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "id": 10,
+      "title": "ONU RX Power (dBm) \u2014 ${ont_index}",
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT\n  toDateTime(ts) AS time,\n  ont_rx_power_dbm AS `ONU RX Power`\nFROM monitoring.gpon_ont_status\nWHERE $__timeFilter(ts)\n  AND ont_index = '${ont_index}'\n  AND ont_rx_power_dbm IS NOT NULL\nORDER BY time",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 102,
+      "title": "ONU TX & OLT RX Power History",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "dBm",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "lineWidth": 2,
+            "showPoints": "always"
+          }
+        }
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 0,
+        "y": 19
+      },
+      "id": 11,
+      "title": "ONU TX Power (dBm) \u2014 ${ont_index}",
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT\n  toDateTime(ts) AS time,\n  ont_tx_power_dbm AS `ONU TX Power`\nFROM monitoring.gpon_ont_status\nWHERE $__timeFilter(ts)\n  AND ont_index = '${ont_index}'\n  AND ont_tx_power_dbm IS NOT NULL\nORDER BY time",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "unit": "dBm",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "pointSize": 5,
+            "lineWidth": 2,
+            "showPoints": "always",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": -22
+              },
+              {
+                "color": "orange",
+                "value": -25
+              },
+              {
+                "color": "red",
+                "value": -28
+              }
+            ]
+          }
+        }
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "id": 12,
+      "title": "OLT RX from ONU (dBm) \u2014 ${ont_index}",
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "min",
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT\n  toDateTime(ts) AS time,\n  olt_rx_power_dbm AS `OLT RX Power`\nFROM monitoring.gpon_ont_status\nWHERE $__timeFilter(ts)\n  AND ont_index = '${ont_index}'\n  AND olt_rx_power_dbm IS NOT NULL\nORDER BY time",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "id": 103,
+      "title": "Signal Readings Log",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "PDEE91DDB90597936"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ONU RX (dBm)"
+            },
+            "properties": [
+              {
+                "id": "custom.displayMode",
+                "value": "color-background-solid"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": -28
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -25
+                    },
+                    {
+                      "color": "light-green",
+                      "value": -22
+                    },
+                    {
+                      "color": "green",
+                      "value": -15
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "OLT RX (dBm)"
+            },
+            "properties": [
+              {
+                "id": "custom.displayMode",
+                "value": "color-background-solid"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": -28
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -25
+                    },
+                    {
+                      "color": "green",
+                      "value": -22
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "id": 20,
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "enablePagination": true
+        },
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      },
+      "title": "All Signal Readings \u2014 ${ont_index}",
+      "type": "table",
+      "targets": [
+        {
+          "queryType": "sql",
+          "rawSql": "SELECT\n  formatDateTime(ts, '%Y-%m-%d %H:%i:%S') AS `Time`,\n  status AS `Status`,\n  round(ont_rx_power_dbm, 2) AS `ONU RX (dBm)`,\n  round(ont_tx_power_dbm, 2) AS `ONU TX (dBm)`,\n  round(olt_rx_power_dbm, 2) AS `OLT RX (dBm)`,\n  multiIf(\n    ont_rx_power_dbm > -15, 'Excellent',\n    ont_rx_power_dbm > -22, 'Good',\n    ont_rx_power_dbm > -25, 'Warning',\n    ont_rx_power_dbm > -28, 'Critical',\n    'Failure'\n  ) AS `Quality`\nFROM monitoring.gpon_ont_status\nWHERE $__timeFilter(ts)\n  AND ont_index = '${ont_index}'\nORDER BY ts DESC",
+          "format": 1,
+          "refId": "A"
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": [
+    "gpon",
+    "onu",
+    "detail",
+    "clickhouse"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": false,
+          "text": "",
+          "value": ""
+        },
+        "name": "ont_index",
+        "label": "ONU Index",
+        "type": "textbox",
+        "query": ""
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "GPON ONU Signal Detail",
+  "uid": "gpon-onu-detail",
+  "version": 3
+}

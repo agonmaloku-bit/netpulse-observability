@@ -1,0 +1,169 @@
+{
+  "uid": "netpulse-health",
+  "title": "Health Overview",
+  "tags": ["netpulse", "health"],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "1m",
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "query": "SELECT DISTINCT h.host FROM hosts h WHERE h.status=0 AND h.flags=0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' ORDER BY h.host",
+        "multi": true,
+        "includeAll": true,
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "ICMP Availability",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none", "min": 0, "max": 1,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] },
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" },
+          "mappings": [{ "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }]
+        }
+      },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(tu.clock) AS time, h.host AS metric, tu.value_avg AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ = 'icmpping' AND h.status = 0 AND h.host NOT LIKE '{%' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY tu.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 2,
+      "title": "ICMP Latency (s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": { "defaults": { "unit": "s", "custom": { "drawStyle": "line", "fillOpacity": 5, "lineWidth": 1, "showPoints": "never" } } },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(t.clock) AS time, h.host AS metric, t.value_avg AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ = 'icmppingsec' AND h.status = 0 AND h.host NOT LIKE '{%' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY t.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 3,
+      "title": "ICMP Packet Loss (%)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100,
+        "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "red", "value": 10 }] },
+        "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" }
+      } },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(t.clock) AS time, h.host AS metric, t.value_avg AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ = 'icmppingloss' AND h.status = 0 AND h.host NOT LIKE '{%' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY t.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 4,
+      "title": "CPU Utilization (%)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100,
+        "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 70 }, { "color": "red", "value": 90 }] },
+        "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" }
+      } },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(t.clock) AS time, h.host || ' - ' || i.name AS metric, t.value_avg AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'system.cpu.util%' AND h.status = 0 AND h.host NOT LIKE '{%' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY t.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 5,
+      "title": "Memory Utilization (%)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100,
+        "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 70 }, { "color": "red", "value": 90 }] },
+        "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" }
+      } },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(t.clock) AS time, h.host || ' - ' || i.name AS metric, t.value_avg AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'vm.memory.util%' AND h.status = 0 AND h.host NOT LIKE '{%' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY t.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 6,
+      "title": "Memory Used (bytes)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": { "defaults": { "unit": "bytes", "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" } } },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(tu.clock) AS time, h.host || ' - ' || i.name AS metric, tu.value_avg AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'vm.memory.used%' AND h.status = 0 AND h.host NOT LIKE '{%' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY tu.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 7,
+      "title": "Temperature (°C)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": { "defaults": { "unit": "celsius",
+        "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 55 }, { "color": "red", "value": 75 }] },
+        "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" }
+      } },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(t.clock) AS time, h.host || ' - ' || i.name AS metric, t.value_avg AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'sensor.temp.value%' AND h.status = 0 AND h.host NOT LIKE '{%' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY t.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 8,
+      "title": "System Uptime",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 32 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": { "defaults": { "unit": "s",
+        "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 3600 }, { "color": "green", "value": 86400 }] }
+      } },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "textMode": "auto", "colorMode": "background", "graphMode": "none", "justifyMode": "center" },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(tu.clock) AS time, h.host AS metric, tu.value_avg AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE (i.key_ = 'system.uptime' OR i.key_ LIKE 'system.hw.uptime%' OR i.key_ LIKE 'system.net.uptime%') AND h.status = 0 AND h.host NOT LIKE '{%' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY tu.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 9,
+      "title": "Fan Status",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 38 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" } } },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(t.clock) AS time, h.host || ' - ' || i.name AS metric, t.value_avg AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'sensor.fan.status%' AND h.status = 0 AND h.host NOT LIKE '{%' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY t.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    },
+    {
+      "id": 10,
+      "title": "PSU Status",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 38 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": { "defaults": { "unit": "none", "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" } } },
+      "targets": [{
+        "rawSql": "SELECT to_timestamp(t.clock) AS time, h.host || ' - ' || i.name AS metric, t.value_avg AS value FROM trends t JOIN items i ON i.itemid = t.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'sensor.psu.status%' AND h.status = 0 AND h.host NOT LIKE '{%' AND t.clock >= extract(epoch from $__timeFrom()::timestamptz)::bigint AND t.clock <= extract(epoch from $__timeTo()::timestamptz)::bigint AND h.host IN (${host:sqlstring}) ORDER BY t.clock",
+        "format": "time_series", "refId": "A"
+      }]
+    }
+  ],
+  "schemaVersion": 39
+}

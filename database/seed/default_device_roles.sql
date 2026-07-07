@@ -1,0 +1,1 @@
+-- Default device role seed data will be added after inventory tables are created.

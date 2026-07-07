@@ -1,0 +1,237 @@
+# ============================================================================
+# LibreNMS Alert Rules — GPON Signal Quality KPIs
+# ============================================================================
+# Purpose:  Define alert thresholds for Huawei & ZTE GPON optical signals,
+#           ONU status, PON port health, and distance monitoring
+# Usage:    Import via LibreNMS Web UI → Alerts → Alert Rules
+#           or via LibreNMS API
+# ============================================================================
+
+# ──────────────────────────────────────────────────────────────
+#  OPTICAL SIGNAL KPIs
+# ──────────────────────────────────────────────────────────────
+# GPON Class B+ specification:
+#   OLT TX Power: +1.5 to +5 dBm
+#   ONU Sensitivity: -8 to -28 dBm
+#   Maximum reach: 20 km (Class B+), 40 km (Class C+)
+#
+# Values in OLTs are reported as integer × 0.01 dBm
+# e.g., -2500 = -25.00 dBm
+#
+# KPI Ranges:
+#   EXCELLENT: -8 to -15 dBm    (strong, close ONUs)
+#   GOOD:      -15 to -22 dBm   (normal operation)
+#   WARNING:   -22 to -25 dBm   (degraded, investigate)
+#   CRITICAL:  -25 to -28 dBm   (near failure threshold)
+#   FAILURE:   below -28 dBm    (service-affecting)
+
+alert_rules:
+
+  # ── LOW SIGNAL — Warning ────────────────────────────────
+  - name: "GPON Signal Low - Warning"
+    severity: warning
+    description: >
+      ONU optical signal is between -22 dBm and -25 dBm.
+      Signal quality is degraded — investigate fiber path.
+    entity_type: device
+    rule: >
+      sensors.sensor_current < -2200
+      AND sensors.sensor_current >= -2500
+      AND sensors.sensor_class = 'dbm'
+    delay: 300
+    interval: 300
+    recovery: true
+    notes: >
+      Possible causes: dirty fiber connector, fiber bend,
+      excessive splitter loss, long fiber run.
+      Action: Clean connectors, check fiber route, measure OTDR.
+
+  # ── LOW SIGNAL — Critical ───────────────────────────────
+  - name: "GPON Signal Low - Critical"
+    severity: critical
+    description: >
+      ONU optical signal is between -25 dBm and -28 dBm.
+      Service degradation likely — immediate action needed.
+    entity_type: device
+    rule: >
+      sensors.sensor_current < -2500
+      AND sensors.sensor_current >= -2800
+      AND sensors.sensor_class = 'dbm'
+    delay: 60
+    interval: 300
+    recovery: true
+    notes: >
+      Action: Dispatch field technician, verify splitter ratios,
+      check for fiber damage, consider optical amplifier.
+
+  # ── LOW SIGNAL — Failure ─────────────────────────────────
+  - name: "GPON Signal Loss - Failure"
+    severity: critical
+    description: >
+      ONU optical signal is below -28 dBm or no signal detected.
+      Service outage expected.
+    entity_type: device
+    rule: >
+      sensors.sensor_current < -2800
+      AND sensors.sensor_class = 'dbm'
+    delay: 30
+    interval: 60
+    recovery: true
+    notes: >
+      Immediate escalation required. Possible fiber cut,
+      ONU failure, or OLT SFP module degradation.
+
+  # ── HIGH SIGNAL — Warning (Saturation) ──────────────────
+  - name: "GPON Signal High - Saturation Warning"
+    severity: warning
+    description: >
+      ONU optical signal is above -8 dBm.
+      Risk of receiver saturation — add optical attenuator.
+    entity_type: device
+    rule: >
+      sensors.sensor_current > -800
+      AND sensors.sensor_current < 0
+      AND sensors.sensor_class = 'dbm'
+    delay: 300
+    interval: 600
+    recovery: true
+    notes: >
+      Action: Install optical attenuator on the fiber path.
+      High signal can damage receiver or cause bit errors.
+
+  # ── PON PORT DOWN ────────────────────────────────────────
+  - name: "GPON PON Port Down"
+    severity: critical
+    description: "GPON PON port operational status is down"
+    entity_type: port
+    rule: >
+      ports.ifOperStatus = 'down'
+      AND ports.ifType = 250
+    delay: 60
+    interval: 60
+    recovery: true
+    notes: >
+      PON port failure affects all connected ONUs.
+      Check OLT card, SFP module, or trunk fiber.
+
+  # ── ONU OFFLINE ──────────────────────────────────────────
+  - name: "GPON ONU Offline"
+    severity: warning
+    description: "Registered ONU is no longer active/online"
+    entity_type: device
+    rule: >
+      sensors.sensor_current = 2
+      AND sensors.sensor_descr LIKE '%ont_active%'
+    delay: 300
+    interval: 300
+    recovery: true
+    notes: >
+      Single ONU offline — likely customer power outage,
+      ONU failure, or local fiber issue.
+
+  # ── MASS ONU OFFLINE (Multiple ONUs on same PON) ────────
+  - name: "GPON Mass ONU Offline"
+    severity: critical
+    description: >
+      Multiple ONUs on same PON port went offline simultaneously.
+      Indicates upstream fiber cut or PON port failure.
+    entity_type: device
+    rule: >
+      sensors.sensor_current < 10
+      AND sensors.sensor_descr LIKE '%onu_count%'
+      AND sensors.sensor_prev > 50
+    delay: 60
+    interval: 60
+    recovery: true
+    notes: >
+      Mass outage — check trunk fiber, OLT card, power supply.
+      Escalate to NOC immediately.
+
+  # ── DISTANCE EXCEEDED ───────────────────────────────────
+  - name: "GPON ONU Distance Warning"
+    severity: warning
+    description: >
+      ONU distance exceeds 15 km from OLT.
+      Approaching GPON Class B+ limit.
+    entity_type: device
+    rule: >
+      sensors.sensor_current > 15000
+      AND sensors.sensor_descr LIKE '%range_max%'
+    delay: 3600
+    interval: 3600
+    recovery: false
+    notes: >
+      Consider deploying mid-span amplifier or
+      Class C+ optics for distances > 20 km.
+
+  # ── BOARD TEMPERATURE HIGH ──────────────────────────────
+  - name: "GPON OLT Board Temperature High"
+    severity: warning
+    description: "OLT board temperature exceeds 70°C"
+    entity_type: device
+    rule: >
+      sensors.sensor_current > 70
+      AND sensors.sensor_class = 'temperature'
+    delay: 300
+    interval: 300
+    recovery: true
+
+  - name: "GPON OLT Board Temperature Critical"
+    severity: critical
+    description: "OLT board temperature exceeds 85°C — risk of hardware damage"
+    entity_type: device
+    rule: >
+      sensors.sensor_current > 85
+      AND sensors.sensor_class = 'temperature'
+    delay: 60
+    interval: 60
+    recovery: true
+
+  # ── PON PORT OVERSUBSCRIBED ─────────────────────────────
+  - name: "GPON PON Port Oversubscribed"
+    severity: warning
+    description: >
+      PON port has more than 100 ONUs connected.
+      Performance degradation likely.
+    entity_type: device
+    rule: >
+      sensors.sensor_current > 100
+      AND sensors.sensor_descr LIKE '%onu_count%'
+    delay: 3600
+    interval: 3600
+    recovery: true
+    notes: >
+      GPON maximum is 128 ONUs per PON.
+      Consider load balancing across PON ports.
+
+  # ── OLT CARD FAULT ──────────────────────────────────────
+  - name: "GPON OLT Card Fault"
+    severity: critical
+    description: "OLT line card reports fault/abnormal status"
+    entity_type: device
+    rule: >
+      sensors.sensor_current != 1
+      AND sensors.sensor_descr LIKE '%slot_oper_status%'
+    delay: 60
+    interval: 60
+    recovery: true
+    notes: >
+      Card fault may require reseating or replacement.
+      All PON ports on the card will be affected.
+
+
+# ──────────────────────────────────────────────────────────────
+#  KPI SUMMARY TABLE
+# ──────────────────────────────────────────────────────────────
+#
+# | KPI                     | Warning          | Critical         |
+# |-------------------------|------------------|------------------|
+# | RX Signal Low           | -22 to -25 dBm   | < -25 dBm        |
+# | RX Signal High          | > -8 dBm         | —                |
+# | Signal Loss             | —                | < -28 dBm        |
+# | PON Port Status         | —                | Down             |
+# | ONU Status              | Single offline   | Mass offline     |
+# | ONU Distance            | > 15 km          | > 20 km          |
+# | Board Temperature       | > 70°C           | > 85°C           |
+# | ONUs per PON            | > 100            | > 128            |
+# | OLT Card Status         | —                | Fault            |

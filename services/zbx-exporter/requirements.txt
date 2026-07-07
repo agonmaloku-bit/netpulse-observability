@@ -1,0 +1,3 @@
+pydantic
+clickhouse-connect
+pyyaml

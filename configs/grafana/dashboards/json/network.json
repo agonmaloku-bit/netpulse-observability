@@ -1,0 +1,249 @@
+{
+  "uid": "netpulse-network",
+  "title": "Network Overview",
+  "tags": ["netpulse", "network", "interfaces"],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "1m",
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "definition": "SELECT DISTINCT h.host FROM hosts h JOIN items i ON i.hostid = h.hostid WHERE h.status=0 AND h.flags=0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND i.key_ LIKE 'net.if.in[%' AND i.key_ NOT LIKE 'net.if.in.%' AND i.status=0 ORDER BY h.host",
+        "query": "SELECT DISTINCT h.host FROM hosts h JOIN items i ON i.hostid = h.hostid WHERE h.status=0 AND h.flags=0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND i.key_ LIKE 'net.if.in[%' AND i.key_ NOT LIKE 'net.if.in.%' AND i.status=0 ORDER BY h.host",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "interface",
+        "label": "Interface",
+        "type": "query",
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "definition": "SELECT DISTINCT replace(i.name, ': Bits received', '') FROM items i JOIN hosts h ON h.hostid = i.hostid WHERE h.status=0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND i.key_ LIKE 'net.if.in[%' AND i.key_ NOT LIKE 'net.if.in.%' AND i.status=0 AND i.name NOT LIKE '{%' AND h.host IN ($host) ORDER BY 1",
+        "query": "SELECT DISTINCT replace(i.name, ': Bits received', '') FROM items i JOIN hosts h ON h.hostid = i.hostid WHERE h.status=0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND i.key_ LIKE 'net.if.in[%' AND i.key_ NOT LIKE 'net.if.in.%' AND i.status=0 AND i.name NOT LIKE '{%' AND h.host IN ($host) ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Traffic - Bits Received (Inbound) - Real-time",
+      "description": "Per-interface inbound bits/s from history_uint.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 15, "lineWidth": 2, "showPoints": "never", "gradientMode": "opacity", "spanNulls": true }
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(hu.clock) AS \"time\", h.host || ' - ' || replace(i.name, ': Bits received', '') AS metric, hu.value AS value FROM history_uint hu JOIN items i ON i.itemid = hu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'net.if.in[%' AND i.key_ NOT LIKE 'net.if.in.%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND hu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND hu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND replace(i.name, ': Bits received', '') IN ($interface) ORDER BY hu.clock",
+        "format": "time_series",
+        "refId": "A"
+      }]
+    },
+    {
+      "id": 2,
+      "title": "Traffic - Bits Sent (Outbound) - Real-time",
+      "description": "Per-interface outbound bits/s from history_uint.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 15, "lineWidth": 2, "showPoints": "never", "gradientMode": "opacity", "spanNulls": true }
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(hu.clock) AS \"time\", h.host || ' - ' || replace(i.name, ': Bits sent', '') AS metric, hu.value AS value FROM history_uint hu JOIN items i ON i.itemid = hu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'net.if.out[%' AND i.key_ NOT LIKE 'net.if.out.%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND hu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND hu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND replace(i.name, ': Bits sent', '') IN ($interface) ORDER BY hu.clock",
+        "format": "time_series",
+        "refId": "A"
+      }]
+    },
+    {
+      "id": 3,
+      "title": "Traffic - Bits Received (Inbound) - Hourly Trends",
+      "description": "Hourly averaged inbound traffic from trends_uint. Better for longer time ranges.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 20 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 20, "lineWidth": 2, "showPoints": "never", "gradientMode": "opacity", "spanNulls": true, "stacking": { "mode": "normal" } }
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(tu.clock) AS \"time\", h.host || ' - ' || replace(i.name, ': Bits received', '') AS metric, tu.value_avg AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'net.if.in[%' AND i.key_ NOT LIKE 'net.if.in.%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND replace(i.name, ': Bits received', '') IN ($interface) ORDER BY tu.clock",
+        "format": "time_series",
+        "refId": "A"
+      }]
+    },
+    {
+      "id": 4,
+      "title": "Traffic - Bits Sent (Outbound) - Hourly Trends",
+      "description": "Hourly averaged outbound traffic from trends_uint. Better for longer time ranges.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 30 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 20, "lineWidth": 2, "showPoints": "never", "gradientMode": "opacity", "spanNulls": true, "stacking": { "mode": "normal" } }
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(tu.clock) AS \"time\", h.host || ' - ' || replace(i.name, ': Bits sent', '') AS metric, tu.value_avg AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'net.if.out[%' AND i.key_ NOT LIKE 'net.if.out.%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND replace(i.name, ': Bits sent', '') IN ($interface) ORDER BY tu.clock",
+        "format": "time_series",
+        "refId": "A"
+      }]
+    },
+    {
+      "id": 5,
+      "title": "Combined Traffic (Received + Sent) - Hourly Trends",
+      "description": "Both directions on one chart per interface. Received = positive area, Sent = line overlay.",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 40 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineInterpolation": "smooth", "fillOpacity": 10, "lineWidth": 2, "showPoints": "never", "gradientMode": "opacity", "spanNulls": true }
+        }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+          "rawSql": "SELECT to_timestamp(tu.clock) AS \"time\", h.host || ' - ' || replace(i.name, ': Bits received', '') || ' [IN]' AS metric, tu.value_avg AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'net.if.in[%' AND i.key_ NOT LIKE 'net.if.in.%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND replace(i.name, ': Bits received', '') IN ($interface) ORDER BY tu.clock",
+          "format": "time_series",
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+          "rawSql": "SELECT to_timestamp(tu.clock) AS \"time\", h.host || ' - ' || replace(i.name, ': Bits sent', '') || ' [OUT]' AS metric, tu.value_avg AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'net.if.out[%' AND i.key_ NOT LIKE 'net.if.out.%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND replace(i.name, ': Bits sent', '') IN ($interface) ORDER BY tu.clock",
+          "format": "time_series",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Interface Errors (In + Out)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 50 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "palette-classic" },
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 1 },
+            { "color": "red", "value": 100 }
+          ]},
+          "custom": { "drawStyle": "bars", "fillOpacity": 50, "lineWidth": 1, "showPoints": "never" }
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(tu.clock) AS \"time\", h.host || ' - ' || i.name AS metric, tu.value_avg AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE (i.key_ LIKE 'net.if.in.errors[%' OR i.key_ LIKE 'net.if.out.errors[%') AND i.status = 0 AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND tu.value_avg > 0 ORDER BY tu.clock",
+        "format": "time_series",
+        "refId": "A"
+      }]
+    },
+    {
+      "id": 7,
+      "title": "Interface Discards (In + Out)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 50 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "palette-classic" },
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 1 },
+            { "color": "red", "value": 100 }
+          ]},
+          "custom": { "drawStyle": "bars", "fillOpacity": 50, "lineWidth": 1, "showPoints": "never" }
+        }
+      },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(tu.clock) AS \"time\", h.host || ' - ' || i.name AS metric, tu.value_avg AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE (i.key_ LIKE 'net.if.in.discards[%' OR i.key_ LIKE 'net.if.out.discards[%') AND i.status = 0 AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND tu.value_avg > 0 ORDER BY tu.clock",
+        "format": "time_series",
+        "refId": "A"
+      }]
+    },
+    {
+      "id": 8,
+      "title": "Top Talkers - Peak Inbound (Max)",
+      "type": "bargauge",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 58 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "color": { "mode": "continuous-blues" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["max"] }, "orientation": "horizontal", "displayMode": "gradient", "showUnfilled": true },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(tu.clock) AS \"time\", h.host || ' - ' || replace(i.name, ': Bits received', '') AS metric, tu.value_max AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'net.if.in[%' AND i.key_ NOT LIKE 'net.if.in.%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND replace(i.name, ': Bits received', '') IN ($interface) ORDER BY tu.clock",
+        "format": "time_series",
+        "refId": "A"
+      }]
+    },
+    {
+      "id": 9,
+      "title": "Top Talkers - Peak Outbound (Max)",
+      "type": "bargauge",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 58 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "color": { "mode": "continuous-greens" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["max"] }, "orientation": "horizontal", "displayMode": "gradient", "showUnfilled": true },
+      "targets": [{
+        "datasource": { "type": "grafana-postgresql-datasource", "uid": "" },
+        "rawSql": "SELECT to_timestamp(tu.clock) AS \"time\", h.host || ' - ' || replace(i.name, ': Bits sent', '') AS metric, tu.value_max AS value FROM trends_uint tu JOIN items i ON i.itemid = tu.itemid JOIN hosts h ON h.hostid = i.hostid WHERE i.key_ LIKE 'net.if.out[%' AND i.key_ NOT LIKE 'net.if.out.%' AND i.status = 0 AND i.name NOT LIKE '{%' AND h.status = 0 AND h.host NOT LIKE '{%' AND h.host != 'Zabbix server' AND tu.clock >= extract(epoch from $__timeFrom()::timestamptz)::int AND tu.clock <= extract(epoch from $__timeTo()::timestamptz)::int AND h.host IN ($host) AND replace(i.name, ': Bits sent', '') IN ($interface) ORDER BY tu.clock",
+        "format": "time_series",
+        "refId": "A"
+      }]
+    }
+  ],
+  "schemaVersion": 39
+}

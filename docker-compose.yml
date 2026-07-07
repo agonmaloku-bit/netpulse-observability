@@ -1,0 +1,311 @@
+services:
+  reverse-proxy:
+    image: nginx:1.27-alpine
+    container_name: netpulse-reverse-proxy
+    ports:
+      - "80:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./configs/reverse-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - grafana
+      - zabbix-web
+      - api-ingest
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+    container_name: netpulse-postgres
+    environment:
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:alpine-latest
+    container_name: netpulse-zabbix-server
+    environment:
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ZBX_EXPORTFILESIZE: 1024M
+      ZBX_EXPORTTYPE: events,history,trends
+      ZBX_EXPORTDIR: /var/lib/zabbix/export
+    volumes:
+      - zabbix_export:/var/lib/zabbix/export
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-latest
+    container_name: netpulse-zabbix-web
+    environment:
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ZBX_SERVER_HOST: zabbix-server
+      PHP_TZ: ${TZ}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - postgres
+      - zabbix-server
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: netpulse-clickhouse
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DATABASE}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+      - ./configs/clickhouse/config.xml:/etc/clickhouse-server/config.d/netpulse.xml:ro
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: netpulse-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource
+      GF_SERVER_ROOT_URL: ${GRAFANA_PUBLIC_URL}
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      LIBRENMS_DB_NAME: ${LIBRENMS_DB_NAME}
+      LIBRENMS_DB_USER: ${LIBRENMS_DB_USER}
+      LIBRENMS_DB_PASSWORD: ${LIBRENMS_DB_PASSWORD}
+      GF_SECURITY_DISABLE_BRUTE_FORCE_LOGIN_PROTECTION: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./configs/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./configs/grafana/dashboards/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./configs/grafana/dashboards/json:/etc/grafana/provisioning/dashboards/json:ro
+    depends_on:
+      - clickhouse
+      - postgres
+      - librenms-db
+    restart: unless-stopped
+
+  web-admin:
+    build: ./services/web-admin
+    container_name: netpulse-web-admin
+    network_mode: host
+    environment:
+      WEB_ADMIN_USERNAME: ${WEB_ADMIN_USERNAME}
+      WEB_ADMIN_PASSWORD: ${WEB_ADMIN_PASSWORD}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+      GRAFANA_PUBLIC_URL: ${GRAFANA_PUBLIC_URL}
+      ZABBIX_PUBLIC_URL: ${ZABBIX_PUBLIC_URL}
+      LIBRENMS_PUBLIC_URL: ${PUBLIC_BASE_URL}/librenms
+      ZABBIX_API_URL: http://127.0.0.1:8080/api_jsonrpc.php
+      ZABBIX_API_TOKEN: ${ZABBIX_API_TOKEN}
+      ZABBIX_USERNAME: ${ZABBIX_USERNAME}
+      ZABBIX_PASSWORD: ${ZABBIX_PASSWORD}
+      LIBRENMS_API_URL: http://127.0.0.1:8000/librenms
+      LIBRENMS_API_TOKEN: ${LIBRENMS_API_TOKEN}
+      CLICKHOUSE_HOST: 127.0.0.1
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    depends_on:
+      - zabbix-web
+      - clickhouse
+      - grafana
+    restart: unless-stopped
+
+  api-ingest:
+    build: ./services/api-ingest
+    container_name: netpulse-api-ingest
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      API_TOKEN: ${API_TOKEN}
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      - clickhouse
+    restart: unless-stopped
+
+  zbx-exporter:
+    build: ./services/zbx-exporter
+    container_name: netpulse-zbx-exporter
+    profiles:
+      - zabbix-export
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+    volumes:
+      - zabbix_export:/var/lib/zabbix/export:ro
+    depends_on:
+      - clickhouse
+      - zabbix-server
+    restart: unless-stopped
+
+  # ── MTR Agent ─────────────────────────────────────────────
+  mtr-agent:
+    build: ./services/mtr-agent
+    container_name: netpulse-mtr-agent
+    cap_add:
+      - NET_RAW
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      AGENT_ID: ${AGENT_ID:-netpulse-main}
+      AGENT_LOCATION: ${AGENT_LOCATION:-default}
+      MTR_INTERVAL: ${MTR_INTERVAL:-300}
+      MTR_PACKETS: ${MTR_PACKETS:-10}
+    depends_on:
+      - clickhouse
+    restart: unless-stopped
+
+  # ── GPON Collector ─────────────────────────────────────────
+  gpon-collector:
+    build: ./services/gpon-collector
+    container_name: netpulse-gpon-collector
+    network_mode: host
+    environment:
+      CLICKHOUSE_HOST: 127.0.0.1
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      GPON_OLT_1_HOST: ${GPON_OLT_1_HOST}
+      GPON_OLT_1_COMMUNITY: ${GPON_OLT_1_COMMUNITY}
+      GPON_OLT_1_NAME: ${GPON_OLT_1_NAME}
+      GPON_OLT_1_SITE: ${GPON_OLT_1_SITE:-default}
+      GPON_OLT_2_HOST: ${GPON_OLT_2_HOST}
+      GPON_OLT_2_COMMUNITY: ${GPON_OLT_2_COMMUNITY}
+      GPON_OLT_2_NAME: ${GPON_OLT_2_NAME}
+      GPON_OLT_2_SITE: ${GPON_OLT_2_SITE:-default}
+      GPON_OLT_3_HOST: ${GPON_OLT_3_HOST}
+      GPON_OLT_3_COMMUNITY: ${GPON_OLT_3_COMMUNITY}
+      GPON_OLT_3_NAME: ${GPON_OLT_3_NAME}
+      GPON_OLT_3_SITE: ${GPON_OLT_3_SITE:-default}
+      GPON_POLL_INTERVAL: ${GPON_POLL_INTERVAL:-300}
+      LOG_LEVEL: ${GPON_LOG_LEVEL:-INFO}
+    depends_on:
+      - clickhouse
+    restart: unless-stopped
+
+  # ── LibreNMS ──────────────────────────────────────────────
+  librenms-db:
+    image: mariadb:10
+    container_name: netpulse-librenms-db
+    command:
+      - "mysqld"
+      - "--innodb-file-per-table=1"
+      - "--lower-case-table-names=0"
+      - "--character-set-server=utf8mb4"
+      - "--collation-server=utf8mb4_unicode_ci"
+    ports:
+      - "127.0.0.1:3306:3306"
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: ${LIBRENMS_DB_NAME}
+      MYSQL_USER: ${LIBRENMS_DB_USER}
+      MYSQL_PASSWORD: ${LIBRENMS_DB_PASSWORD}
+      TZ: ${TZ}
+    volumes:
+      - librenms_db:/var/lib/mysql
+    restart: unless-stopped
+
+  librenms-redis:
+    image: redis:7.2-alpine
+    container_name: netpulse-librenms-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    environment:
+      TZ: ${TZ}
+    restart: unless-stopped
+
+  librenms:
+    image: librenms/librenms:latest
+    container_name: netpulse-librenms
+    hostname: librenms
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    depends_on:
+      - librenms-db
+      - librenms-redis
+    volumes:
+      - librenms_data:/data
+      - ./configs/librenms/nginx.conf:/tpls/etc/nginx/nginx.conf
+    env_file:
+      - ./configs/librenms/librenms.env
+    environment:
+      TZ: ${TZ}
+      PUID: ${LIBRENMS_PUID:-1000}
+      PGID: ${LIBRENMS_PGID:-1000}
+      DB_HOST: 127.0.0.1
+      DB_NAME: ${LIBRENMS_DB_NAME}
+      DB_USER: ${LIBRENMS_DB_USER}
+      DB_PASSWORD: ${LIBRENMS_DB_PASSWORD}
+      DB_TIMEOUT: 60
+      REDIS_HOST: 127.0.0.1
+      APP_TRUSTED_PROXIES: "**"
+    restart: unless-stopped
+
+  librenms-dispatcher:
+    image: librenms/librenms:latest
+    container_name: netpulse-librenms-dispatcher
+    hostname: librenms-dispatcher
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    depends_on:
+      - librenms
+      - librenms-redis
+    volumes:
+      - librenms_data:/data
+    env_file:
+      - ./configs/librenms/librenms.env
+    environment:
+      TZ: ${TZ}
+      PUID: ${LIBRENMS_PUID:-1000}
+      PGID: ${LIBRENMS_PGID:-1000}
+      DB_HOST: 127.0.0.1
+      DB_NAME: ${LIBRENMS_DB_NAME}
+      DB_USER: ${LIBRENMS_DB_USER}
+      DB_PASSWORD: ${LIBRENMS_DB_PASSWORD}
+      DB_TIMEOUT: 60
+      REDIS_HOST: 127.0.0.1
+      DISPATCHER_NODE_ID: dispatcher1
+      SIDECAR_DISPATCHER: 1
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  clickhouse_data:
+  grafana_data:
+  zabbix_export:
+  librenms_db:
+  librenms_data:

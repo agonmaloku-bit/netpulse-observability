@@ -1,0 +1,218 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    { "title": "Signal Quality & KPIs", "url": "/d/gpon-signal-kpi", "type": "link", "icon": "dashboard" },
+    { "title": "GPON Overview", "url": "/d/gpon-overview", "type": "link", "icon": "dashboard" }
+  ],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "Signal Summary",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "green", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 3, "w": 4, "x": 0, "y": 1 },
+      "id": 1,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Total ONUs",
+      "type": "stat",
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT count() AS total\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL",
+        "format": 1,
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "super-light-green", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 3, "w": 4, "x": 4, "y": 1 },
+      "id": 2,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Excellent (> -15)",
+      "type": "stat",
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT count() AS cnt\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\n  AND ont_rx_power_dbm > -15",
+        "format": 1,
+        "refId": "A"
+      }],
+      "links": [{ "title": "Show Excellent ONUs", "url": "/d/gpon-onu-list?var-signal_filter=excellent&from=${__from}&to=${__to}", "targetBlank": false }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "green", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 3, "w": 4, "x": 8, "y": 1 },
+      "id": 3,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Good (-15 to -22)",
+      "type": "stat",
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT count() AS cnt\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\n  AND ont_rx_power_dbm <= -15 AND ont_rx_power_dbm > -22",
+        "format": 1,
+        "refId": "A"
+      }],
+      "links": [{ "title": "Show Good ONUs", "url": "/d/gpon-onu-list?var-signal_filter=good&from=${__from}&to=${__to}", "targetBlank": false }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "yellow", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 3, "w": 4, "x": 12, "y": 1 },
+      "id": 4,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Warning (-22 to -25)",
+      "type": "stat",
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT count() AS cnt\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\n  AND ont_rx_power_dbm <= -22 AND ont_rx_power_dbm > -25",
+        "format": 1,
+        "refId": "A"
+      }],
+      "links": [{ "title": "Show Warning ONUs", "url": "/d/gpon-onu-list?var-signal_filter=warning&from=${__from}&to=${__to}", "targetBlank": false }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "orange", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 3, "w": 4, "x": 16, "y": 1 },
+      "id": 5,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Critical (-25 to -28)",
+      "type": "stat",
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT count() AS cnt\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\n  AND ont_rx_power_dbm <= -25 AND ont_rx_power_dbm > -28",
+        "format": 1,
+        "refId": "A"
+      }],
+      "links": [{ "title": "Show Critical ONUs", "url": "/d/gpon-onu-list?var-signal_filter=critical&from=${__from}&to=${__to}", "targetBlank": false }]
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "red", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 3, "w": 4, "x": 20, "y": 1 },
+      "id": 6,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Failure (< -28)",
+      "type": "stat",
+      "targets": [{
+        "queryType": "sql",
+        "rawSql": "SELECT count() AS cnt\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\n  AND ont_rx_power_dbm <= -28",
+        "format": 1,
+        "refId": "A"
+      }],
+      "links": [{ "title": "Show Failure ONUs", "url": "/d/gpon-onu-list?var-signal_filter=failure&from=${__from}&to=${__to}", "targetBlank": false }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 4 },
+      "id": 101,
+      "title": "ONU List — $signal_filter",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "PDEE91DDB90597936" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "ONU Index" }, "properties": [
+            { "id": "links", "value": [{ "title": "View ONU Signal Detail", "url": "/d/gpon-onu-detail?var-ont_index=${__data.fields[\"ONU Index\"]}&from=${__from}&to=${__to}", "targetBlank": false }] }
+          ] },
+          { "matcher": { "id": "byName", "options": "Serial" }, "properties": [
+            { "id": "links", "value": [{ "title": "View ONU Signal Detail", "url": "/d/gpon-onu-detail?var-ont_index=${__data.fields[\"ONU Index\"]}&from=${__from}&to=${__to}", "targetBlank": false }] }
+          ] },
+          { "matcher": { "id": "byName", "options": "ONU RX (dBm)" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background-solid" },
+            { "id": "thresholds", "value": { "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": -28 },
+              { "color": "yellow", "value": -25 },
+              { "color": "green", "value": -22 }
+            ] } }
+          ] },
+          { "matcher": { "id": "byName", "options": "OLT RX (dBm)" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background-solid" },
+            { "id": "thresholds", "value": { "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": -28 },
+              { "color": "yellow", "value": -25 },
+              { "color": "green", "value": -22 }
+            ] } }
+          ] },
+          { "matcher": { "id": "byName", "options": "Quality" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background" },
+            { "id": "mappings", "value": [
+              { "options": {
+                "Excellent": { "color": "green" },
+                "Good": { "color": "super-light-green" },
+                "Warning": { "color": "yellow" },
+                "Critical": { "color": "orange" },
+                "Failure": { "color": "red" }
+              }, "type": "value" }
+            ] }
+          ] }
+        ]
+      },
+      "gridPos": { "h": 24, "w": 24, "x": 0, "y": 5 },
+      "id": 10,
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "ONU RX (dBm)", "desc": false }]
+      },
+      "title": "All Monitored ONUs",
+      "type": "table",
+      "targets": [{
+        "format": 1,
+        "queryType": "sql",
+        "rawSql": "SELECT\n  olt_name AS `OLT`,\n  ont_index AS `ONU Index`,\n  ont_serial AS `Serial`,\n  ont_description AS `Description`,\n  status AS `Status`,\n  round(ont_rx_power_dbm, 2) AS `ONU RX (dBm)`,\n  round(olt_rx_power_dbm, 2) AS `OLT RX (dBm)`,\n  round(ont_tx_power_dbm, 2) AS `ONU TX (dBm)`,\n  multiIf(\n    ont_rx_power_dbm > -15, 'Excellent',\n    ont_rx_power_dbm > -22, 'Good',\n    ont_rx_power_dbm > -25, 'Warning',\n    ont_rx_power_dbm > -28, 'Critical',\n    'Failure'\n  ) AS `Quality`,\n  formatDateTime(ts, '%Y-%m-%d %H:%i:%S') AS `Last Updated`\nFROM monitoring.gpon_ont_status\nWHERE (olt_name, ts) IN (SELECT olt_name, max(ts) FROM monitoring.gpon_ont_status GROUP BY olt_name)\n  AND ont_rx_power_dbm IS NOT NULL\nORDER BY ont_rx_power_dbm ASC\nLIMIT 3000",
+        "refId": "A"
+      }]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["gpon", "signal", "onu", "clickhouse"],
+  "templating": { "list": [] },
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "title": "GPON ONU Signal List",
+  "uid": "gpon-onu-list",
+  "version": 6
+}

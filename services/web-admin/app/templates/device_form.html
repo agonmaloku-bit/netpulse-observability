@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading compact">
+  <h1>{% if mode == 'edit' %}Edit Device{% else %}Configure Device{% endif %}</h1>
+  <p>Review the SNMP probe result, configure settings for the selected monitoring system, and save.</p>
+</section>
+
+{% if success %}<div class="notice success">{{ success }}</div>{% endif %}
+{% if warning %}<div class="notice warning">{{ warning }}</div>{% endif %}
+{% for error in errors %}<div class="notice error">{{ error }}</div>{% endfor %}
+
+<form class="device-form" method="post" action="/devices" data-device-form>
+  <input type="hidden" name="sys_name" value="{{ form.sys_name | default('') }}">
+  <input type="hidden" name="sys_descr" value="{{ form.sys_descr | default('') }}">
+  <input type="hidden" name="sys_object_id" value="{{ form.sys_object_id | default('') }}">
+  <input type="hidden" name="template_suggestions" value="{{ form.template_suggestions | default('') }}">
+  <section class="form-section">
+    <h2>Identity</h2>
+    <div class="field-grid">
+      <label>Host name<input name="host_name" required maxlength="128" value="{{ form.host_name | default('') }}"></label>
+      <label>Visible name<input name="visible_name" maxlength="128" value="{{ form.visible_name | default('') }}"></label>
+      <label>IP address or hostname<input name="mgmt_address" required value="{{ form.mgmt_address | default('') }}"></label>
+      <label>SNMP port<input name="snmp_port" type="number" min="1" max="65535" value="{{ form.snmp_port | default(161) }}"></label>
+      <label>Monitoring system
+        <select name="monitoring_system" data-monitoring-system>
+          <option value="both" {% if form.monitoring_system | default('both') == 'both' %}selected{% endif %}>Zabbix + LibreNMS</option>
+          <option value="zabbix" {% if form.monitoring_system | default('') == 'zabbix' %}selected{% endif %}>Zabbix only</option>
+          <option value="librenms" {% if form.monitoring_system | default('') == 'librenms' %}selected{% endif %}>LibreNMS only</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>SNMP Probe Result</h2>
+    <div class="probe-summary">
+      <div><span>sysName</span><strong>{{ form.sys_name | default('-') or '-' }}</strong></div>
+      <div><span>sysObjectID</span><strong>{{ form.sys_object_id | default('-') or '-' }}</strong></div>
+      <div class="wide"><span>sysDescr</span><strong>{{ form.sys_descr | default('-') or '-' }}</strong></div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2>SNMP</h2>
+    <div class="field-grid">
+      <label>Version
+        <select name="snmp_version" data-snmp-version>
+          <option value="2c" {% if form.snmp_version | default('2c') == '2c' %}selected{% endif %}>SNMPv2c</option>
+          <option value="3" {% if form.snmp_version | default('') == '3' %}selected{% endif %}>SNMPv3</option>
+          <option value="1" {% if form.snmp_version | default('') == '1' %}selected{% endif %}>SNMPv1</option>
+        </select>
+      </label>
+      <label data-snmp-v12>Community<input name="snmp_community" type="password" autocomplete="new-password" data-required-for="v12"></label>
+      <label data-snmp-v3>SNMPv3 security name<input name="snmpv3_security_name" autocomplete="off" data-required-for="v3"></label>
+      <label data-snmp-v3>SNMPv3 security level
+        <select name="snmpv3_security_level" data-snmpv3-security-level>
+          <option value="noAuthNoPriv">noAuthNoPriv</option>
+          <option value="authNoPriv">authNoPriv</option>
+          <option value="authPriv">authPriv</option>
+        </select>
+      </label>
+      <label data-snmp-v3 data-snmpv3-auth>Auth protocol
+        <select name="snmpv3_auth_protocol">
+          <option>SHA256</option><option>SHA1</option><option>SHA512</option><option>MD5</option>
+        </select>
+      </label>
+      <label data-snmp-v3 data-snmpv3-auth>Auth passphrase<input name="snmpv3_auth_passphrase" type="password" autocomplete="new-password" data-required-for="v3-auth"></label>
+      <label data-snmp-v3 data-snmpv3-priv>Privacy protocol
+        <select name="snmpv3_priv_protocol">
+          <option>AES128</option><option>AES256</option><option>DES</option>
+        </select>
+      </label>
+      <label data-snmp-v3 data-snmpv3-priv>Privacy passphrase<input name="snmpv3_priv_passphrase" type="password" autocomplete="new-password" data-required-for="v3-priv"></label>
+      <label data-snmp-v3>Context name<input name="snmpv3_context_name" autocomplete="off"></label>
+    </div>
+  </section>
+
+  <section class="form-section" data-zabbix-section>
+    <h2>Zabbix</h2>
+    <div class="field-grid">
+      <label>Groups<input name="zabbix_groups" placeholder="Core Routers, Huawei OLTs" value="{{ form.zabbix_groups | default('') }}"></label>
+      <label>Vendor<input name="vendor" value="{{ form.vendor | default('') }}"></label>
+      <label>Model<input name="model" value="{{ form.model | default('') }}"></label>
+      <label>Version<input name="device_version" value="{{ form.device_version | default('') }}"></label>
+      <label>Device type<input name="device_type" value="{{ form.device_type | default('network') }}"></label>
+      <label>Role<input name="role" placeholder="core_router" value="{{ form.role | default('') }}"></label>
+      <label>Site<input name="site" value="{{ form.site | default('') }}"></label>
+      <label>POP<input name="pop" value="{{ form.pop | default('') }}"></label>
+      <label class="wide">Tags<input name="tags" placeholder="service=internet, owner=noc" value="{{ form.tags | default('') }}"></label>
+    </div>
+  </section>
+
+  <section class="form-section" data-zabbix-section>
+    <h2>Zabbix Templates</h2>
+    {% if suggested_templates %}
+      <div class="suggestions">
+        <span>Suggested</span>
+        {% for template in suggested_templates %}<button type="button" data-template-add="{{ template }}">{{ template }}</button>{% endfor %}
+      </div>
+    {% endif %}
+    <div class="template-picker" data-template-picker>
+      <label class="wide">Selected templates<input name="zabbix_templates" data-template-target value="{{ form.zabbix_templates | default('') }}"></label>
+      <label class="wide">Search templates<input data-template-search placeholder="Filter Zabbix templates"></label>
+      <select data-template-options multiple size="8">
+        {% for template in template_options | default([]) %}
+          <option value="{{ template }}" {% if template in selected_templates | default([]) %}selected{% endif %}>{{ template }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button type="submit" data-submit-btn>{% if mode == 'edit' %}Update Host{% else %}Create Host{% endif %}</button>
+    <a href="/devices">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/device-form.js"></script>
+{% endblock %}

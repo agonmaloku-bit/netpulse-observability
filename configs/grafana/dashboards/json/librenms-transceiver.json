@@ -1,0 +1,215 @@
+{
+  "uid": "librenms-transceiver",
+  "title": "LibreNMS - Interface Transceiver",
+  "tags": ["librenms", "transceiver", "optics"],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "1m",
+  "time": { "from": "now-5m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+        "query": "SELECT DISTINCT d.sysName AS __text, d.device_id AS __value FROM devices d JOIN sensors s ON s.device_id = d.device_id WHERE s.sensor_class = 'dbm' AND s.sensor_deleted = 0 AND d.disabled = 0 ORDER BY d.sysName",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "interface",
+        "label": "Interface",
+        "type": "query",
+        "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+        "query": "WITH sensor_ports AS (\n  SELECT DISTINCT\n    s.device_id,\n    COALESCE(\n      (SELECT p1.port_id FROM entPhysical ep JOIN ports p1 ON p1.device_id = s.device_id AND p1.deleted = 0 AND p1.ifIndex = COALESCE(NULLIF(ep.ifIndex, 0), (SELECT ep2.ifIndex FROM entPhysical ep2 WHERE ep2.device_id = s.device_id AND ep2.entPhysicalContainedIn = s.entPhysicalIndex AND ep2.entPhysicalClass = 'port' AND ep2.ifIndex IS NOT NULL LIMIT 1)) WHERE ep.device_id = s.device_id AND ep.entPhysicalIndex = s.entPhysicalIndex AND ep.entPhysicalContainedIn != 0 LIMIT 1),\n      (SELECT p2.port_id FROM ports p2 WHERE p2.device_id = s.device_id AND p2.deleted = 0 AND p2.ifName = SUBSTRING_INDEX(s.sensor_descr, '(dBm)', 1) LIMIT 1)\n    ) AS port_id\n  FROM sensors s\n  WHERE s.sensor_class = 'dbm' AND s.sensor_deleted = 0 AND s.device_id IN ($host)\n)\nSELECT DISTINCT p.ifName AS __text, p.port_id AS __value\nFROM sensor_ports sp\nJOIN ports p ON p.port_id = sp.port_id\nWHERE sp.port_id IS NOT NULL\nORDER BY p.ifName",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Transceiver RX/TX Power (dBm)",
+      "description": "Optical receive and transmit power levels per interface. Supports IOS-XE, NX-OS 9K/3K.",
+      "type": "table",
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": { "type": "auto" },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Host" },
+            "properties": [{ "id": "custom.width", "value": 220 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Interface" },
+            "properties": [{ "id": "custom.width", "value": 130 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "RX Power (dBm)" },
+            "properties": [
+              { "id": "unit", "value": "dBm" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": -25 }, { "color": "yellow", "value": -15 }, { "color": "green", "value": -10 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "TX Power (dBm)" },
+            "properties": [
+              { "id": "unit", "value": "dBm" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": -15 }, { "color": "green", "value": -8 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "High Limit" },
+            "properties": [{ "id": "unit", "value": "dBm" }, { "id": "custom.width", "value": 90 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Low Limit" },
+            "properties": [
+              { "id": "unit", "value": "dBm" },
+              { "id": "custom.width", "value": 90 },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Margin (dB)" },
+            "properties": [
+              { "id": "unit", "value": "dB" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": 1 }, { "color": "yellow", "value": 3 }, { "color": "green", "value": 5 }] } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "WITH tagged_sensors AS (\n  SELECT\n    s.sensor_id, s.device_id, s.sensor_descr, s.sensor_current,\n    s.sensor_limit, s.sensor_limit_low, s.sensor_index, s.entPhysicalIndex,\n    CASE\n      WHEN s.sensor_descr LIKE '%Rx Power%' OR s.sensor_descr LIKE '%Receive Power%' THEN 'rx'\n      WHEN s.sensor_descr LIKE '%Tx Power%' OR s.sensor_descr LIKE '%Transmit Power%' THEN 'tx'\n      WHEN s.sensor_index = (SELECT MIN(s2.sensor_index) FROM sensors s2 WHERE s2.device_id=s.device_id AND s2.sensor_class='dbm' AND s2.sensor_deleted=0 AND s2.sensor_descr=s.sensor_descr) THEN 'rx'\n      ELSE 'tx'\n    END AS direction\n  FROM sensors s\n  WHERE s.sensor_class='dbm' AND s.sensor_deleted=0\n)\nSELECT\n  d.sysName AS 'Host',\n  COALESCE(p_ent.ifName, p_name.ifName) AS 'Interface',\n  COALESCE(p_ent.ifAlias, p_name.ifAlias) AS 'Description',\n  MAX(CASE WHEN ts.direction='rx' THEN ts.sensor_current END) AS 'RX Power (dBm)',\n  MAX(CASE WHEN ts.direction='tx' THEN ts.sensor_current END) AS 'TX Power (dBm)',\n  MAX(CASE WHEN ts.direction='rx' THEN ts.sensor_limit END) AS 'High Limit',\n  MAX(CASE WHEN ts.direction='rx' THEN ts.sensor_limit_low END) AS 'Low Limit',\n  ROUND(MAX(CASE WHEN ts.direction='rx' THEN ts.sensor_current END) - MAX(CASE WHEN ts.direction='rx' THEN ts.sensor_limit_low END), 1) AS 'Margin (dB)'\nFROM tagged_sensors ts\nJOIN devices d ON ts.device_id = d.device_id\nLEFT JOIN ports p_ent ON p_ent.device_id = ts.device_id AND p_ent.deleted = 0 AND p_ent.ifIndex = (\n  SELECT COALESCE(\n    NULLIF(ep.ifIndex, 0),\n    (SELECT ep2.ifIndex FROM entPhysical ep2 WHERE ep2.device_id = ts.device_id AND ep2.entPhysicalContainedIn = ts.entPhysicalIndex AND ep2.entPhysicalClass = 'port' AND ep2.ifIndex IS NOT NULL LIMIT 1)\n  )\n  FROM entPhysical ep\n  WHERE ep.device_id = ts.device_id AND ep.entPhysicalIndex = ts.entPhysicalIndex AND ep.entPhysicalContainedIn != 0\n  LIMIT 1\n)\nLEFT JOIN ports p_name ON p_name.device_id = ts.device_id AND p_name.deleted = 0\n  AND p_ent.port_id IS NULL\n  AND p_name.ifName = SUBSTRING_INDEX(ts.sensor_descr, '(dBm)', 1)\nWHERE ts.device_id IN ($host)\n  AND COALESCE(p_ent.port_id, p_name.port_id) IN ($interface)\nGROUP BY d.sysName, COALESCE(p_ent.port_id, p_name.port_id), COALESCE(p_ent.ifName, p_name.ifName), COALESCE(p_ent.ifAlias, p_name.ifAlias)\nORDER BY d.sysName, COALESCE(p_ent.ifName, p_name.ifName)",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": true, "countRows": true, "reducer": ["count"] },
+        "sortBy": [{ "displayName": "Margin (dB)", "desc": false }]
+      }
+    },
+    {
+      "id": 2,
+      "title": "RX Power Gauge",
+      "description": "Visual gauge showing receive power level relative to limits",
+      "type": "gauge",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 14 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dBm",
+          "min": -40,
+          "max": 5,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "orange", "value": -25 },
+              { "color": "yellow", "value": -15 },
+              { "color": "green", "value": -10 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "WITH tagged_sensors AS (\n  SELECT\n    s.sensor_id, s.device_id, s.sensor_descr, s.sensor_current,\n    s.sensor_index, s.entPhysicalIndex,\n    CASE\n      WHEN s.sensor_descr LIKE '%Rx Power%' OR s.sensor_descr LIKE '%Receive Power%' THEN 'rx'\n      WHEN s.sensor_descr LIKE '%Tx Power%' OR s.sensor_descr LIKE '%Transmit Power%' THEN 'tx'\n      WHEN s.sensor_index = (SELECT MIN(s2.sensor_index) FROM sensors s2 WHERE s2.device_id=s.device_id AND s2.sensor_class='dbm' AND s2.sensor_deleted=0 AND s2.sensor_descr=s.sensor_descr) THEN 'rx'\n      ELSE 'tx'\n    END AS direction\n  FROM sensors s\n  WHERE s.sensor_class='dbm' AND s.sensor_deleted=0\n)\nSELECT\n  CONCAT(d.sysName, '\\n', COALESCE(p_ent.ifName, p_name.ifName)) AS 'metric',\n  MAX(ts.sensor_current) AS 'RX Power'\nFROM tagged_sensors ts\nJOIN devices d ON ts.device_id = d.device_id\nLEFT JOIN ports p_ent ON p_ent.device_id = ts.device_id AND p_ent.deleted = 0 AND p_ent.ifIndex = (\n  SELECT COALESCE(\n    NULLIF(ep.ifIndex, 0),\n    (SELECT ep2.ifIndex FROM entPhysical ep2 WHERE ep2.device_id = ts.device_id AND ep2.entPhysicalContainedIn = ts.entPhysicalIndex AND ep2.entPhysicalClass = 'port' AND ep2.ifIndex IS NOT NULL LIMIT 1)\n  )\n  FROM entPhysical ep\n  WHERE ep.device_id = ts.device_id AND ep.entPhysicalIndex = ts.entPhysicalIndex AND ep.entPhysicalContainedIn != 0\n  LIMIT 1\n)\nLEFT JOIN ports p_name ON p_name.device_id = ts.device_id AND p_name.deleted = 0\n  AND p_ent.port_id IS NULL\n  AND p_name.ifName = SUBSTRING_INDEX(ts.sensor_descr, '(dBm)', 1)\nWHERE ts.direction = 'rx'\n  AND ts.device_id IN ($host)\n  AND COALESCE(p_ent.port_id, p_name.port_id) IN ($interface)\nGROUP BY d.sysName, COALESCE(p_ent.port_id, p_name.port_id), COALESCE(p_ent.ifName, p_name.ifName)\nORDER BY MAX(ts.sensor_current) ASC\nLIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "showThresholdLabels": true,
+        "showThresholdMarkers": true,
+        "orientation": "auto"
+      },
+      "transformations": [
+        {
+          "id": "rowsToFields",
+          "options": {
+            "mappings": [
+              { "fieldName": "metric", "handlerKey": "field.name" },
+              { "fieldName": "RX Power", "handlerKey": "field.value" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Low Signal Interfaces (RX < -15 dBm)",
+      "description": "Interfaces with receive power below -15 dBm that may need attention",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 24 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "RX Power" },
+            "properties": [
+              { "id": "unit", "value": "dBm" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": -25 }, { "color": "yellow", "value": -18 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Margin" },
+            "properties": [
+              { "id": "unit", "value": "dB" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": 1 }, { "color": "yellow", "value": 3 }] } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "WITH tagged_sensors AS (\n  SELECT\n    s.sensor_id, s.device_id, s.sensor_descr, s.sensor_current,\n    s.sensor_limit_low, s.sensor_index, s.entPhysicalIndex,\n    CASE\n      WHEN s.sensor_descr LIKE '%Rx Power%' OR s.sensor_descr LIKE '%Receive Power%' THEN 'rx'\n      WHEN s.sensor_descr LIKE '%Tx Power%' OR s.sensor_descr LIKE '%Transmit Power%' THEN 'tx'\n      WHEN s.sensor_index = (SELECT MIN(s2.sensor_index) FROM sensors s2 WHERE s2.device_id=s.device_id AND s2.sensor_class='dbm' AND s2.sensor_deleted=0 AND s2.sensor_descr=s.sensor_descr) THEN 'rx'\n      ELSE 'tx'\n    END AS direction\n  FROM sensors s\n  WHERE s.sensor_class='dbm' AND s.sensor_deleted=0\n)\nSELECT\n  d.sysName AS 'Host',\n  COALESCE(p_ent.ifName, p_name.ifName) AS 'Interface',\n  COALESCE(p_ent.ifAlias, p_name.ifAlias) AS 'Description',\n  ts.sensor_current AS 'RX Power',\n  ts.sensor_limit_low AS 'Low Limit',\n  ROUND(ts.sensor_current - ts.sensor_limit_low, 1) AS 'Margin'\nFROM tagged_sensors ts\nJOIN devices d ON ts.device_id = d.device_id\nLEFT JOIN ports p_ent ON p_ent.device_id = ts.device_id AND p_ent.deleted = 0 AND p_ent.ifIndex = (\n  SELECT COALESCE(\n    NULLIF(ep.ifIndex, 0),\n    (SELECT ep2.ifIndex FROM entPhysical ep2 WHERE ep2.device_id = ts.device_id AND ep2.entPhysicalContainedIn = ts.entPhysicalIndex AND ep2.entPhysicalClass = 'port' AND ep2.ifIndex IS NOT NULL LIMIT 1)\n  )\n  FROM entPhysical ep\n  WHERE ep.device_id = ts.device_id AND ep.entPhysicalIndex = ts.entPhysicalIndex AND ep.entPhysicalContainedIn != 0\n  LIMIT 1\n)\nLEFT JOIN ports p_name ON p_name.device_id = ts.device_id AND p_name.deleted = 0\n  AND p_ent.port_id IS NULL\n  AND p_name.ifName = SUBSTRING_INDEX(ts.sensor_descr, '(dBm)', 1)\nWHERE ts.direction = 'rx'\n  AND ts.sensor_current < -15\n  AND ts.device_id IN ($host)\n  AND COALESCE(p_ent.port_id, p_name.port_id) IN ($interface)\nORDER BY ts.sensor_current ASC",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": { "show": true, "countRows": true, "reducer": ["count"] }
+      }
+    }
+  ],
+  "schemaVersion": 40,
+  "version": 1
+}

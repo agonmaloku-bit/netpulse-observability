@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-multipart
+jinja2
+httpx
+clickhouse-connect
+pysnmp
+pytest

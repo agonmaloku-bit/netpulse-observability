@@ -1,0 +1,24 @@
+interface:
+  utilization:
+    warning_pct: 70
+    high_pct: 85
+    critical_pct: 95
+    warning_duration_sec: 900
+    high_duration_sec: 600
+    critical_duration_sec: 300
+
+gpon:
+  ont_rx_power:
+    warning_min_dbm: -25
+    critical_min_dbm: -27
+    too_strong_max_dbm: -8
+  pon:
+    weak_signal_pct_warning: 10
+    offline_pct_critical: 20
+
+mtr:
+  final_loss:
+    warning_pct: 1
+    high_pct: 3
+    critical_pct: 5
+    duration_sec: 300

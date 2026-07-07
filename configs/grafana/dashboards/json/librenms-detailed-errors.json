@@ -1,0 +1,183 @@
+{
+  "uid": "librenms-detailed-errors",
+  "title": "LibreNMS - Interface Detailed Errors",
+  "tags": ["librenms", "network", "errors", "detailed"],
+  "timezone": "browser",
+  "editable": true,
+  "refresh": "30s",
+  "time": { "from": "now-5m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+        "query": "SELECT DISTINCT d.sysName AS __text, d.device_id AS __value FROM devices d WHERE d.disabled=0 ORDER BY d.sysName",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "interface",
+        "label": "Interface",
+        "type": "query",
+        "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+        "query": "SELECT DISTINCT p.ifName AS __text, p.port_id AS __value FROM ports p WHERE p.device_id IN ($host) AND p.deleted=0 AND p.disabled=0 ORDER BY p.ifName",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Interface Errors (from ports table)",
+      "description": "Basic error counters and rates from the ports table",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Host" }, "properties": [{ "id": "custom.width", "value": 220 }] },
+          { "matcher": { "id": "byName", "options": "Interface" }, "properties": [{ "id": "custom.width", "value": 150 }] },
+          {
+            "matcher": { "id": "byRegexp", "options": "/.*\\/s$/" },
+            "properties": [
+              { "id": "unit", "value": "pps" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 0.1 }, { "color": "red", "value": 1 }] } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  d.sysName AS 'Host',\n  p.ifName AS 'Interface',\n  p.ifAlias AS 'Description',\n  ROUND(p.ifInErrors_rate, 4) AS 'In Errors/s',\n  ROUND(p.ifOutErrors_rate, 4) AS 'Out Errors/s',\n  p.ifInErrors AS 'In Errors Total',\n  p.ifOutErrors AS 'Out Errors Total'\nFROM ports p\nJOIN devices d ON p.device_id = d.device_id\nWHERE p.deleted = 0 AND p.disabled = 0\n  AND p.device_id IN ($host)\n  AND p.port_id IN ($interface)\nORDER BY (COALESCE(p.ifInErrors_rate,0) + COALESCE(p.ifOutErrors_rate,0)) DESC, d.sysName, p.ifName",
+          "refId": "A"
+        }
+      ],
+      "options": { "showHeader": true, "cellHeight": "sm", "footer": { "show": false } }
+    },
+    {
+      "id": 2,
+      "title": "Interface Discards",
+      "description": "Inbound and outbound packet discard rates from ports_statistics",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Host" }, "properties": [{ "id": "custom.width", "value": 220 }] },
+          { "matcher": { "id": "byName", "options": "Interface" }, "properties": [{ "id": "custom.width", "value": 150 }] },
+          {
+            "matcher": { "id": "byRegexp", "options": "/.*\\/s$/" },
+            "properties": [
+              { "id": "unit", "value": "pps" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 0.1 }, { "color": "red", "value": 1 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byRegexp", "options": "/.*Total$/" },
+            "properties": [
+              { "id": "unit", "value": "short" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 100 }, { "color": "red", "value": 10000 }] } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  d.sysName AS 'Host',\n  p.ifName AS 'Interface',\n  p.ifAlias AS 'Description',\n  ROUND(ps.ifInDiscards_rate, 4) AS 'In Discards/s',\n  ROUND(ps.ifOutDiscards_rate, 4) AS 'Out Discards/s',\n  ps.ifInDiscards AS 'In Discards Total',\n  ps.ifOutDiscards AS 'Out Discards Total'\nFROM ports_statistics ps\nJOIN ports p ON ps.port_id = p.port_id\nJOIN devices d ON p.device_id = d.device_id\nWHERE p.deleted = 0 AND p.disabled = 0\n  AND p.device_id IN ($host)\n  AND p.port_id IN ($interface)\n  AND (ps.ifInDiscards > 0 OR ps.ifOutDiscards > 0)\nORDER BY (COALESCE(ps.ifInDiscards_rate,0) + COALESCE(ps.ifOutDiscards_rate,0)) DESC, d.sysName, p.ifName",
+          "refId": "A"
+        }
+      ],
+      "options": { "showHeader": true, "cellHeight": "sm", "footer": { "show": false } }
+    },
+    {
+      "id": 3,
+      "title": "Broadcast & Multicast Packets",
+      "description": "Non-unicast packet rates including broadcast and multicast",
+      "type": "table",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 20 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Host" }, "properties": [{ "id": "custom.width", "value": 220 }] },
+          { "matcher": { "id": "byName", "options": "Interface" }, "properties": [{ "id": "custom.width", "value": 150 }] },
+          {
+            "matcher": { "id": "byRegexp", "options": "/.*\\/s$/" },
+            "properties": [{ "id": "unit", "value": "pps" }]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  d.sysName AS 'Host',\n  p.ifName AS 'Interface',\n  p.ifAlias AS 'Description',\n  ROUND(ps.ifInBroadcastPkts_rate, 2) AS 'In Broadcast/s',\n  ROUND(ps.ifOutBroadcastPkts_rate, 2) AS 'Out Broadcast/s',\n  ROUND(ps.ifInMulticastPkts_rate, 2) AS 'In Multicast/s',\n  ROUND(ps.ifOutMulticastPkts_rate, 2) AS 'Out Multicast/s',\n  ROUND(ps.ifInNUcastPkts_rate, 2) AS 'In NUcast/s',\n  ROUND(ps.ifOutNUcastPkts_rate, 2) AS 'Out NUcast/s'\nFROM ports_statistics ps\nJOIN ports p ON ps.port_id = p.port_id\nJOIN devices d ON p.device_id = d.device_id\nWHERE p.deleted = 0 AND p.disabled = 0\n  AND p.device_id IN ($host)\n  AND p.port_id IN ($interface)\nORDER BY d.sysName, p.ifName",
+          "refId": "A"
+        }
+      ],
+      "options": { "showHeader": true, "cellHeight": "sm", "footer": { "show": false } }
+    },
+    {
+      "id": 4,
+      "title": "Unknown Protocols",
+      "description": "Inbound packets with unknown protocols",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 30 },
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Host" }, "properties": [{ "id": "custom.width", "value": 220 }] },
+          { "matcher": { "id": "byName", "options": "Interface" }, "properties": [{ "id": "custom.width", "value": 150 }] },
+          {
+            "matcher": { "id": "byRegexp", "options": "/.*\\/s$/" },
+            "properties": [
+              { "id": "unit", "value": "pps" },
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 0.1 }, { "color": "red", "value": 1 }] } }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+          "format": "table",
+          "rawSql": "SELECT\n  d.sysName AS 'Host',\n  p.ifName AS 'Interface',\n  p.ifAlias AS 'Description',\n  ROUND(ps.ifInUnknownProtos_rate, 4) AS 'Unknown Protos/s',\n  ps.ifInUnknownProtos AS 'Unknown Protos Total'\nFROM ports_statistics ps\nJOIN ports p ON ps.port_id = p.port_id\nJOIN devices d ON p.device_id = d.device_id\nWHERE p.deleted = 0 AND p.disabled = 0\n  AND p.device_id IN ($host)\n  AND p.port_id IN ($interface)\n  AND ps.ifInUnknownProtos > 0\nORDER BY ps.ifInUnknownProtos_rate DESC, d.sysName, p.ifName",
+          "refId": "A"
+        }
+      ],
+      "options": { "showHeader": true, "cellHeight": "sm", "footer": { "show": false } }
+    }
+  ],
+  "schemaVersion": 40,
+  "version": 1
+}

@@ -1,0 +1,426 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "OLT Fleet Summary",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [{ "color": "green", "value": null }] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "id": 1,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Total OLTs",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COUNT(DISTINCT d.device_id) AS total\nFROM devices d\nWHERE d.os IN ('smartax','huawei','zte','gpon')\n  OR d.hardware LIKE '%MA5%'\n  OR d.hardware LIKE '%C3%'\n  OR d.hardware LIKE '%C6%'\n  OR d.sysDescr LIKE '%GPON%'",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 500 },
+            { "color": "red", "value": 1000 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "id": 2,
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Total PON Ports",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS total\nFROM ports p\nJOIN devices d ON d.device_id = p.device_id\nWHERE (d.os IN ('huawei','zte','gpon')\n  OR d.hardware LIKE '%MA5%'\n  OR d.hardware LIKE '%C3%')\n  AND (p.ifType = 'gpon' OR p.ifDescr LIKE '%GPON%' OR p.ifDescr LIKE 'gpon%' OR p.ifType = '250')",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 100 },
+            { "color": "red", "value": 128 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "id": 3,
+      "options": { "colorMode": "background", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Total ONUs Registered",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COALESCE(SUM(s.sensor_current), 0) AS total\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_descr LIKE '%Added ONTs%'",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "red", "value": 1 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "id": 4,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "PON Ports Down",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS down_ports\nFROM ports p\nJOIN devices d ON d.device_id = p.device_id\nWHERE (d.os IN ('huawei','zte','gpon')\n  OR d.hardware LIKE '%MA5%'\n  OR d.hardware LIKE '%C3%')\n  AND (p.ifType = 'gpon' OR p.ifDescr LIKE '%GPON%' OR p.ifDescr LIKE 'gpon%')\n  AND p.ifOperStatus = 'down'\n  AND p.ifAdminStatus = 'up'",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 1 },
+            { "color": "red", "value": 5 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "id": 5,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Low Signal Alerts",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS low_signals\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_class = 'dbm'\n  AND s.sensor_current < -2500\n  AND s.sensor_current > -9000",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 1 },
+            { "color": "red", "value": 3 }
+          ] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "id": 6,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } },
+      "title": "Devices Unreachable",
+      "type": "stat",
+      "targets": [{
+        "rawSql": "SELECT COUNT(*) AS unreachable\nFROM devices d\nWHERE (d.os IN ('huawei','zte','gpon')\n  OR d.hardware LIKE '%MA5%'\n  OR d.hardware LIKE '%C3%')\n  AND d.status = 0",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "id": 101,
+      "title": "OLT Device List",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Status" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background" },
+            { "id": "mappings", "value": [
+              { "options": { "1": { "color": "green", "text": "UP" }, "0": { "color": "red", "text": "DOWN" } }, "type": "value" }
+            ] }
+          ] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 6 },
+      "id": 7,
+      "options": { "showHeader": true, "sortBy": [{ "displayName": "Hostname", "desc": false }] },
+      "title": "GPON OLT Devices",
+      "type": "table",
+      "targets": [{
+        "rawSql": "SELECT\n  d.hostname AS 'Hostname',\n  d.sysName AS 'System Name',\n  d.hardware AS 'Hardware',\n  d.os AS 'OS',\n  d.version AS 'Version',\n  d.status AS 'Status',\n  d.uptime AS 'Uptime (s)',\n  INET_NTOA(CONV(HEX(d.ip), 16, 10)) AS 'IP Address',\n  d.location AS 'Location',\n  (\n    SELECT COUNT(*)\n    FROM ports p\n    WHERE p.device_id = d.device_id\n      AND (p.ifType = 'gpon' OR p.ifDescr LIKE '%GPON%' OR p.ifDescr LIKE 'gpon%')\n  ) AS 'PON Ports',\n  d.last_polled AS 'Last Polled'\nFROM devices d\nWHERE d.os IN ('smartax','huawei','zte','gpon')\n  OR d.hardware LIKE '%MA5%'\n  OR d.hardware LIKE '%C3%'\n  OR d.hardware LIKE '%C6%'\n  OR d.sysDescr LIKE '%GPON%'\nORDER BY d.hostname",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 },
+      "id": 102,
+      "title": "PON Port Status",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Oper Status" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background" },
+            { "id": "mappings", "value": [
+              { "options": { "up": { "color": "green", "text": "UP" }, "down": { "color": "red", "text": "DOWN" } }, "type": "value" }
+            ] }
+          ] }
+        ]
+      },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 15 },
+      "id": 8,
+      "options": { "showHeader": true, "sortBy": [{ "displayName": "OLT", "desc": false }] },
+      "title": "PON Port Overview",
+      "type": "table",
+      "targets": [{
+        "rawSql": "SELECT\n  d.hostname AS 'OLT',\n  p.ifDescr AS 'PON Port',\n  p.ifAlias AS 'Description',\n  p.ifAdminStatus AS 'Admin Status',\n  p.ifOperStatus AS 'Oper Status',\n  p.ifSpeed AS 'Speed',\n  p.ifInOctets_rate * 8 AS 'In (bps)',\n  p.ifOutOctets_rate * 8 AS 'Out (bps)',\n  p.ifInErrors_rate AS 'In Errors/s',\n  p.ifOutErrors_rate AS 'Out Errors/s',\n  FROM_UNIXTIME(p.poll_time) AS 'Last Polled'\nFROM ports p\nJOIN devices d ON d.device_id = p.device_id\nWHERE (d.os IN ('huawei','zte','gpon')\n  OR d.hardware LIKE '%MA5%'\n  OR d.hardware LIKE '%C3%')\n  AND (p.ifType = 'gpon' OR p.ifDescr LIKE '%GPON%' OR p.ifDescr LIKE 'gpon%')\nORDER BY d.hostname, p.ifDescr",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 25 },
+      "id": 103,
+      "title": "ONU Distribution per PON",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 64 },
+            { "color": "orange", "value": 100 },
+            { "color": "red", "value": 128 }
+          ] },
+          "custom": { "drawStyle": "bars", "fillOpacity": 80, "stacking": { "mode": "none" } }
+        }
+      },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 26 },
+      "id": 9,
+      "title": "ONUs per PON Port",
+      "type": "barchart",
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "barWidth": 0.7,
+        "groupWidth": 0.7
+      },
+      "targets": [{
+        "rawSql": "SELECT\n  CONCAT(d.hostname, ' / ', s.sensor_descr) AS pon_port,\n  s.sensor_current AS onu_count\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_descr LIKE '%Added ONTs%'\n  AND s.sensor_current > 0\nORDER BY s.sensor_current DESC\nLIMIT 50",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 36 },
+      "id": 104,
+      "title": "Optical Signal Levels — Current Snapshot",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "red", "value": null },
+            { "color": "orange", "value": -2800 },
+            { "color": "yellow", "value": -2500 },
+            { "color": "green", "value": -2200 },
+            { "color": "yellow", "value": -800 }
+          ] },
+          "unit": "dBm",
+          "custom": { "drawStyle": "bars", "fillOpacity": 60 }
+        }
+      },
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 37 },
+      "id": 10,
+      "title": "TX Optical Power (OLT Side)",
+      "type": "barchart",
+      "options": { "orientation": "horizontal", "showValue": "always" },
+      "targets": [{
+        "rawSql": "SELECT\n  CONCAT(d.hostname, ' / ', s.sensor_descr) AS port,\n  s.sensor_current / 100.0 AS tx_power_dbm\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_class = 'dbm'\n  AND (s.sensor_descr LIKE '%tx%' OR s.sensor_descr LIKE '%TX%')\nORDER BY s.sensor_current ASC\nLIMIT 50",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "red", "value": null },
+            { "color": "orange", "value": -2800 },
+            { "color": "yellow", "value": -2500 },
+            { "color": "green", "value": -2200 },
+            { "color": "yellow", "value": -800 }
+          ] },
+          "unit": "dBm",
+          "custom": { "drawStyle": "bars", "fillOpacity": 60 }
+        }
+      },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 37 },
+      "id": 11,
+      "title": "RX Optical Power (OLT Side)",
+      "type": "barchart",
+      "options": { "orientation": "horizontal", "showValue": "always" },
+      "targets": [{
+        "rawSql": "SELECT\n  CONCAT(d.hostname, ' / ', s.sensor_descr) AS port,\n  s.sensor_current / 100.0 AS rx_power_dbm\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_class = 'dbm'\n  AND (s.sensor_descr LIKE '%rx%' OR s.sensor_descr LIKE '%RX%')\nORDER BY s.sensor_current ASC\nLIMIT 50",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 47 },
+      "id": 105,
+      "title": "ONU Distance Distribution",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 10000 },
+            { "color": "orange", "value": 15000 },
+            { "color": "red", "value": 20000 }
+          ] },
+          "unit": "lengthm",
+          "custom": { "drawStyle": "bars", "fillOpacity": 70 }
+        }
+      },
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 48 },
+      "id": 12,
+      "title": "Maximum ONU Distance per PON",
+      "type": "barchart",
+      "options": { "orientation": "horizontal", "showValue": "always" },
+      "targets": [{
+        "rawSql": "SELECT\n  CONCAT(d.hostname, ' / ', s.sensor_descr) AS pon_port,\n  s.sensor_current AS max_distance_m\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_descr LIKE '%range_max%'\n  AND s.sensor_current > 0\nORDER BY s.sensor_current DESC\nLIMIT 30",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 5000 },
+            { "color": "orange", "value": 10000 }
+          ] },
+          "unit": "lengthm",
+          "custom": { "drawStyle": "bars", "fillOpacity": 70 }
+        }
+      },
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 48 },
+      "id": 13,
+      "title": "Minimum ONU Distance per PON",
+      "type": "barchart",
+      "options": { "orientation": "horizontal", "showValue": "always" },
+      "targets": [{
+        "rawSql": "SELECT\n  CONCAT(d.hostname, ' / ', s.sensor_descr) AS pon_port,\n  s.sensor_current AS min_distance_m\nFROM sensors s\nJOIN devices d ON d.device_id = s.device_id\nWHERE s.sensor_descr LIKE '%range_min%'\n  AND s.sensor_current > 0\nORDER BY s.sensor_current DESC\nLIMIT 30",
+        "format": "table",
+        "refId": "A"
+      }]
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 58 },
+      "id": 106,
+      "title": "Active Alerts",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Severity" }, "properties": [
+            { "id": "custom.displayMode", "value": "color-background" },
+            { "id": "mappings", "value": [
+              { "options": {
+                "critical": { "color": "red", "text": "CRITICAL" },
+                "warning": { "color": "orange", "text": "WARNING" },
+                "ok": { "color": "green", "text": "OK" }
+              }, "type": "value" }
+            ] }
+          ] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 59 },
+      "id": 14,
+      "title": "Active GPON Alerts",
+      "type": "table",
+      "targets": [{
+        "rawSql": "SELECT\n  d.hostname AS 'Device',\n  a.rule AS 'Alert Rule',\n  a.severity AS 'Severity',\n  a.state AS 'State',\n  a.timestamp AS 'Time',\n  a.info AS 'Details'\nFROM alerts a\nJOIN devices d ON d.device_id = a.device_id\nWHERE a.state = 1\n  AND (d.os IN ('huawei','zte','gpon')\n    OR d.hardware LIKE '%MA5%'\n    OR d.hardware LIKE '%C3%')\nORDER BY a.timestamp DESC\nLIMIT 50",
+        "format": "table",
+        "refId": "A"
+      }]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["gpon", "olt", "librenms", "huawei", "zte"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "datasource": { "type": "mysql", "uid": "efpzuzjn7tx4wb" },
+        "definition": "SELECT hostname FROM devices WHERE os IN ('huawei','zte','gpon') OR hardware LIKE '%MA5%' OR hardware LIKE '%C3%' ORDER BY hostname",
+        "includeAll": true,
+        "multi": true,
+        "name": "olt",
+        "query": "SELECT hostname FROM devices WHERE os IN ('huawei','zte','gpon') OR hardware LIKE '%MA5%' OR hardware LIKE '%C3%' ORDER BY hostname",
+        "refresh": 2,
+        "type": "query",
+        "label": "OLT Device"
+      }
+    ]
+  },
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "title": "GPON Overview",
+  "uid": "gpon-overview",
+  "version": 1
+}
